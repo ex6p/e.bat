@@ -17,27 +17,36 @@ import (
 // top-ports, -oN/-oX output. The system nmap binary is never touched.
 // ---------------------------------------------------------------------------
 
-const emapVersion = "0.1"
+const emapVersion = "0.2"
 
 type emapOpts struct {
-	ports     []int
-	topPorts  int
-	fast      bool
-	udp       bool
-	service   bool
-	noPing    bool
-	noDNS     bool
-	ipv6      bool
-	openOnly  bool
-	verbose   bool
-	reason    bool
-	timing    int
-	minRate   int
-	inputFile string
-	exclude   []int
-	outNormal string
-	outXML    string
-	outAll    bool
+	ports       []int
+	topPorts    int
+	fast        bool
+	udp         bool
+	service     bool
+	noPing      bool
+	noDNS       bool
+	ipv6        bool
+	openOnly    bool
+	verbose     bool
+	quiet       bool
+	reason      bool
+	list        bool
+	pingOnly    bool
+	grepable    bool
+	progress    bool
+	timing      int
+	minRate     int
+	retries     int
+	hostTimeout int
+	inputFile   string
+	exclude     []int
+	excludeHost []string
+	outNormal   string
+	outXML      string
+	outGrep     string
+	outAll      bool
 }
 
 type portState struct {
@@ -90,6 +99,13 @@ flags:
   --reason         show reason (open/closed)
   -iL <file>       targets from file
   --exclude-ports <spec>
+  --exclude-hosts <spec>
+  -sL              list targets only
+  -sn              ping scan only (no ports)
+  -q               quiet (no header/footer)
+  -oG <file>       grepable output
+  --max-retries <n> (default 1)
+  --host-timeout <ms>
   -oN <file>       normal output to file
   -oX <file>       XML output to file
   -oA <prefix>     output <prefix>.txt + <prefix>.xml`)
@@ -139,6 +155,33 @@ func cmdEMap(args []string) {
 			opts.ipv6 = true
 		case a == "--open":
 			opts.openOnly = true
+		case a == "-q":
+			opts.quiet = true
+		case a == "-sL":
+			opts.list = true
+		case a == "-sn":
+			opts.pingOnly = true
+		case a == "-oG":
+			if i+1 < len(args) {
+				i++
+				opts.outGrep = args[i]
+				opts.grepable = true
+			}
+		case a == "--max-retries":
+			if i+1 < len(args) {
+				i++
+				opts.retries, _ = strconv.Atoi(args[i])
+			}
+		case a == "--host-timeout":
+			if i+1 < len(args) {
+				i++
+				opts.hostTimeout, _ = strconv.Atoi(args[i])
+			}
+		case a == "--exclude-hosts":
+			if i+1 < len(args) {
+				i++
+				opts.excludeHost = append(opts.excludeHost, expandEMapTargets([]string{args[i]})...)
+			}
 		case a == "-v" || a == "-vv":
 			opts.verbose = true
 		case a == "-oN":
@@ -232,9 +275,43 @@ func cmdEMap(args []string) {
 		errp("e.map: no valid targets")
 		return
 	}
+	if len(opts.excludeHost) > 0 {
+		skip := map[string]bool{}
+		for _, h := range opts.excludeHost {
+			skip[h] = true
+		}
+		var filtered []string
+		for _, h := range hosts {
+			if !skip[h] {
+				filtered = append(filtered, h)
+			}
+		}
+		hosts = filtered
+	}
+	if opts.list {
+		for _, h := range hosts {
+			fmt.Println(h)
+		}
+		return
+	}
+	if opts.pingOnly {
+		up := 0
+		for _, h := range hosts {
+			if opts.noPing || hostUp(h, opts) {
+				up++
+				fmt.Printf("%s%s%s up\n", cGreen, h, cReset)
+			} else if opts.verbose {
+				fmt.Printf("%s%s%s down\n", cDim, h, cReset)
+			}
+		}
+		fmt.Printf("%ssn: %d/%d hosts up%s\n", cDim, up, len(hosts), cReset)
+		return
+	}
 
-	fmt.Printf("%sStarting e.map %s ( https://e.bat )%s\n", cBold, emapVersion, cReset)
-	fmt.Printf("%se.map scan report at %s%s\n", cDim, time.Now().Format("2006-01-02 15:04:05 MST"), cReset)
+	if !opts.quiet {
+		fmt.Printf("%sStarting e.map %s ( https://e.bat )%s\n", cBold, emapVersion, cReset)
+		fmt.Printf("%se.map scan report at %s%s\n", cDim, time.Now().Format("2006-01-02 15:04:05 MST"), cReset)
+	}
 
 	conc := 250
 	switch opts.timing {
@@ -262,6 +339,7 @@ func cmdEMap(args []string) {
 	}
 
 	var report strings.Builder
+	var xmlHosts, grepOut strings.Builder
 	upCount := 0
 	for _, h := range hosts {
 		up := opts.noPing || hostUp(h, opts)
@@ -278,17 +356,22 @@ func cmdEMap(args []string) {
 				display = fmt.Sprintf("%s (%s)", strings.TrimSuffix(names[0], "."), h)
 			}
 		}
-		fmt.Printf("\n%sNmap scan report for %s%s\n", cBold, display, cReset)
-		report.WriteString(fmt.Sprintf("Nmap scan report for %s\n", display))
-		if opts.reason {
-			fmt.Printf("%sreason: %s%s\n", cDim, "syn-ack", cReset)
+		if !opts.quiet {
+			fmt.Printf("\n%sNmap scan report for %s%s\n", cBold, display, cReset)
+			if opts.reason {
+				fmt.Printf("%sreason: %s%s\n", cDim, "syn-ack", cReset)
+			}
 		}
+		report.WriteString(fmt.Sprintf("Nmap scan report for %s\n", display))
 
 		states := scanHost(h, opts, conc)
 		sort.Slice(states, func(i, j int) bool { return states[i].port < states[j].port })
 		openN := 0
-		fmt.Printf("%-9s %-4s %-9s %s\n", "PORT", "STATE", "SERVICE", "VERSION")
+		if !opts.quiet && !opts.grepable {
+			fmt.Printf("%-9s %-4s %-9s %s\n", "PORT", "STATE", "SERVICE", "VERSION")
+		}
 		report.WriteString("PORT STATE SERVICE VERSION\n")
+		var xmlPorts strings.Builder
 		for _, st := range states {
 			if opts.openOnly && st.state != "open" {
 				continue
@@ -297,26 +380,48 @@ func cmdEMap(args []string) {
 				openN++
 			}
 			line := fmt.Sprintf("%-9s %-4s %-9s %s", fmt.Sprintf("%d/%s", st.port, st.proto), st.state, st.service, st.version)
-			fmt.Println(line)
+			if opts.grepable {
+				fmt.Printf("%s:%d/%s/%s\n", h, st.port, st.proto, st.state)
+				grepOut.WriteString(fmt.Sprintf("%s:%d/%s/%s\n", h, st.port, st.proto, st.state))
+			} else if !opts.quiet {
+				fmt.Println(line)
+			}
 			report.WriteString(line + "\n")
+			xmlPorts.WriteString(fmt.Sprintf("<port protocol=\"%s\" portid=\"%d\"><state state=\"%s\"/>", st.proto, st.port, st.state))
+			if st.service != "" || st.version != "" {
+				xmlPorts.WriteString(fmt.Sprintf("<service name=\"%s\" product=\"%s\"/>", st.service, st.version))
+			}
+			xmlPorts.WriteString("</port>")
 		}
-		fmt.Printf("%s%d/%d ports open%s\n", cDim, openN, len(opts.ports), cReset)
+		if !opts.quiet {
+			fmt.Printf("%s%d/%d ports open%s\n", cDim, openN, len(opts.ports), cReset)
+		}
+		xmlHosts.WriteString(fmt.Sprintf("<host><address addr=\"%s\"/><ports>%s</ports></host>", h, xmlPorts.String()))
 	}
 
-	fmt.Printf("\n%sscan done: %d host(s) up%s\n", cDim, upCount, cReset)
+	if !opts.quiet {
+		fmt.Printf("\n%sscan done: %d host(s) up%s\n", cDim, upCount, cReset)
+	}
 
 	if opts.outNormal != "" {
 		os.WriteFile(opts.outNormal, []byte(report.String()), 0o644)
-		fmt.Printf("%ssaved: %s%s\n", cDim, opts.outNormal, cReset)
+		if !opts.quiet {
+			fmt.Printf("%ssaved: %s%s\n", cDim, opts.outNormal, cReset)
+		}
+	}
+	if opts.outGrep != "" {
+		os.WriteFile(opts.outGrep, []byte(grepOut.String()), 0o644)
 	}
 	if opts.outXML != "" {
 		var xml strings.Builder
 		xml.WriteString("<?xml version=\"1.0\"?>\n<nmaprun>")
-		xml.WriteString(fmt.Sprintf("<host><status state=\"up\"/></host>"))
+		xml.WriteString(xmlHosts.String())
 		xml.WriteString(fmt.Sprintf("<runstats><hosts up=\"%d\" total=\"%d\"/></runstats>", upCount, len(hosts)))
 		xml.WriteString("</nmaprun>")
 		os.WriteFile(opts.outXML, []byte(xml.String()), 0o644)
-		fmt.Printf("%ssaved: %s%s\n", cDim, opts.outXML, cReset)
+		if !opts.quiet {
+			fmt.Printf("%ssaved: %s%s\n", cDim, opts.outXML, cReset)
+		}
 	}
 }
 
@@ -487,12 +592,22 @@ func scanHost(h string, opts emapOpts, conc int) []portState {
 
 func tcpProbe(h string, p int, opts emapOpts) (state, service string) {
 	addr := net.JoinHostPort(h, strconv.Itoa(p))
-	c, err := net.DialTimeout("tcp", addr, 1500*time.Millisecond)
-	if err != nil {
-		return "closed", ""
+	timeout := 1500 * time.Millisecond
+	if opts.hostTimeout > 0 {
+		timeout = time.Duration(opts.hostTimeout) * time.Millisecond
 	}
-	c.Close()
-	return "open", serviceNames[p]
+	attempts := opts.retries + 1
+	if attempts < 1 {
+		attempts = 1
+	}
+	for i := 0; i < attempts; i++ {
+		c, err := net.DialTimeout("tcp", addr, timeout)
+		if err == nil {
+			c.Close()
+			return "open", serviceNames[p]
+		}
+	}
+	return "closed", ""
 }
 
 func udpProbe(h string, p int, opts emapOpts) (state, service string) {
@@ -511,7 +626,7 @@ func udpProbe(h string, p int, opts emapOpts) (state, service string) {
 	}
 	pc.SetReadDeadline(time.Now().Add(1200 * time.Millisecond))
 	buf := make([]byte, 512)
-	if n, _, err := pc.ReadFrom(buf); err == nil && n >= 0 {
+	if n, _, err := pc.ReadFrom(buf); err == nil && n > 0 {
 		return "open", serviceNames[p]
 	}
 	return "open|filtered", ""
@@ -524,15 +639,25 @@ func bannerGrab(h string, p int, service string, opts emapOpts) string {
 		return ""
 	}
 	defer c.Close()
+	if p == 80 || p == 8080 || p == 8000 || p == 8888 {
+		fmt.Fprintf(c, "GET / HTTP/1.0\r\nHost: %s\r\nUser-Agent: e.bat\r\n\r\n", h)
+	}
 	c.SetReadDeadline(time.Now().Add(1500 * time.Millisecond))
-	buf := make([]byte, 256)
+	buf := make([]byte, 512)
 	n, _ := c.Read(buf)
 	banner := strings.TrimSpace(string(buf[:n]))
 	low := strings.ToLower(banner)
 	switch {
 	case strings.Contains(low, "ssh-"):
 		return "SSH " + banner
-	case strings.Contains(low, "http"):
+	case strings.Contains(low, "http/"):
+		if i := strings.Index(low, "server:"); i >= 0 {
+			line := banner[i:]
+			if j := strings.IndexByte(line, '\n'); j >= 0 {
+				line = line[:j]
+			}
+			return "HTTP " + strings.TrimSpace(line)
+		}
 		return "HTTP"
 	case strings.Contains(low, "mysql"):
 		return "MySQL"
