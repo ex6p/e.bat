@@ -79,7 +79,7 @@ func cmdLinpeas(args []string) {
 
 	sec("system")
 	fmt.Printf("hostname: %s\n", lpRead("/proc/sys/kernel/hostname"))
-	fmt.Printf("arch: %s\n", lpRead("/proc/sys/kernel/arch"))
+	fmt.Printf("arch: %s\n", lpRun("uname", "-m"))
 	fmt.Printf("distro: %s\n", lpDistro())
 
 	sec("users")
@@ -207,6 +207,65 @@ func cmdLinpeas(args []string) {
 	sec("processes")
 	for _, p := range lpProcs() {
 		fmt.Println(p)
+	}
+
+	sec("hardening")
+	for _, h := range lpHardening() {
+		fmt.Println(h)
+	}
+
+	sec("kernel modules")
+	for _, m := range lpKernelModules() {
+		c.add(false, "MODULE: %s", m)
+	}
+
+	sec("cloud")
+	for _, e := range lpCloud() {
+		c.add(true, "CLOUD: %s", e)
+	}
+
+	sec("network")
+	for _, n := range lpNetwork() {
+		fmt.Println(n)
+	}
+	if o := lpRun("iptables", "-L", "-n"); o != "" {
+		fmt.Println(o)
+	}
+	if o := lpRun("nft", "list", "ruleset"); o != "" {
+		fmt.Println(o)
+	}
+
+	sec("users/pgp")
+	for _, u := range lpPGP() {
+		c.add(false, "PGP: %s", u)
+	}
+	for _, k := range lpSSHKeys() {
+		c.add(true, "SSH KEY: %s", k)
+	}
+
+	sec("interesting files")
+	for _, f := range lpInteresting(roots) {
+		c.add(false, "FILE: %s", f)
+	}
+	for _, f := range lpWorldWritable(roots) {
+		c.add(true, "WORLD-WRITABLE: %s", f)
+	}
+
+	sec("software")
+	for _, v := range lpSoftware() {
+		fmt.Println(v)
+	}
+
+	sec("container tools")
+	for _, t := range lpContainerTools() {
+		fmt.Println(t)
+	}
+
+	sec("proxy")
+	for _, e := range os.Environ() {
+		if strings.Contains(strings.ToLower(e), "proxy") {
+			fmt.Println(e)
+		}
 	}
 
 	sec("kernel exploits")
@@ -581,4 +640,162 @@ func lpWalk(root string, fn func(string, os.FileInfo)) {
 		fn(p, fi)
 		return nil
 	})
+}
+
+func lpHardening() []string {
+	var out []string
+	check := func(name, path string) {
+		if b := lpRead(path); b != "" {
+			out = append(out, fmt.Sprintf("%s = %s", name, b))
+		}
+	}
+	check("kptr_restrict", "/proc/sys/kernel/kptr_restrict")
+	check("dmesg_restrict", "/proc/sys/kernel/dmesg_restrict")
+	check("ptrace_scope", "/proc/sys/kernel/yama/ptrace_scope")
+	check("unpriv_userns_clone", "/proc/sys/kernel/unprivileged_userns_clone")
+	check("unpriv_bpf_disabled", "/proc/sys/kernel/unprivileged_bpf_disabled")
+	check("protected_symlinks", "/proc/sys/fs/protected_symlinks")
+	check("protected_hardlinks", "/proc/sys/fs/protected_hardlinks")
+	check("mmap_min_addr", "/proc/sys/vm/mmap_min_addr")
+	if _, err := os.Stat("/sys/kernel/security/apparmor"); err == nil {
+		out = append(out, "AppArmor present")
+	}
+	if lpRead("/sys/fs/selinux/enforce") != "" {
+		out = append(out, "SELinux mode: "+lpRead("/sys/fs/selinux/enforce"))
+	}
+	if o := lpRun("sysctl", "kernel.randomize_va_space"); o != "" {
+		out = append(out, o)
+	}
+	return out
+}
+
+func lpKernelModules() []string {
+	var out []string
+	for _, l := range strings.Split(lpRead("/proc/modules"), "\n") {
+		f := strings.Fields(l)
+		if len(f) > 0 {
+			out = append(out, f[0])
+		}
+		if len(out) >= 40 {
+			break
+		}
+	}
+	return out
+}
+
+func lpCloud() []string {
+	var out []string
+	for _, e := range os.Environ() {
+		u := strings.ToUpper(e)
+		for _, k := range []string{"AWS_", "AZURE_", "GCP_", "GOOGLE_", "DIGITALOCEAN_", "IBM_", "ALIYUN_", "TENCENT_"} {
+			if strings.HasPrefix(u, k) {
+				out = append(out, e)
+				break
+			}
+		}
+	}
+	if _, err := os.Stat("/sys/hypervisor/type"); err == nil {
+		out = append(out, "hypervisor: "+lpRead("/sys/hypervisor/type"))
+	}
+	return out
+}
+
+func lpNetwork() []string {
+	var out []string
+	out = append(out, "interfaces:\n"+lpRead("/proc/net/dev"))
+	out = append(out, "route:\n"+lpRead("/proc/net/route"))
+	out = append(out, "arp:\n"+lpRead("/proc/net/arp"))
+	out = append(out, "resolv:\n"+lpRead("/etc/resolv.conf"))
+	out = append(out, "hosts:\n"+lpRead("/etc/hosts"))
+	return out
+}
+
+func lpPGP() []string {
+	var out []string
+	for _, h := range lpHomes() {
+		lpWalk(filepath.Join(h, ".gnupg"), func(p string, fi os.FileInfo) {
+			if strings.HasSuffix(p, ".key") || strings.Contains(fi.Name(), "private") {
+				out = append(out, p)
+			}
+		})
+	}
+	return out
+}
+
+func lpSSHKeys() []string {
+	var out []string
+	for _, h := range lpHomes() {
+		lpWalk(filepath.Join(h, ".ssh"), func(p string, fi os.FileInfo) {
+			n := fi.Name()
+			if strings.HasPrefix(n, "id_") && !strings.HasSuffix(n, ".pub") {
+				out = append(out, p)
+			}
+		})
+	}
+	return out
+}
+
+func lpHomes() []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, l := range strings.Split(lpRead("/etc/passwd"), "\n") {
+		f := strings.Split(l, ":")
+		if len(f) < 6 || f[5] == "" || seen[f[5]] {
+			continue
+		}
+		if strings.HasPrefix(f[5], "/home") || f[5] == "/root" {
+			seen[f[5]] = true
+			out = append(out, f[5])
+		}
+	}
+	return out
+}
+
+func lpInteresting(roots []string) []string {
+	var out []string
+	for _, root := range roots {
+		lpWalk(root, func(p string, fi os.FileInfo) {
+			n := fi.Name()
+			if n == ".git" || n == ".svn" || n == ".docker" || strings.HasSuffix(n, ".kdbx") {
+				out = append(out, p)
+			}
+		})
+	}
+	return out
+}
+
+func lpWorldWritable(roots []string) []string {
+	var out []string
+	for _, root := range roots {
+		lpWalk(root, func(p string, fi os.FileInfo) {
+			if fi.Mode().Perm()&0002 != 0 {
+				out = append(out, p)
+			}
+		})
+	}
+	return out
+}
+
+func lpSoftware() []string {
+	var out []string
+	for _, c := range [][]string{
+		{"sudo", "-V"}, {"mysql", "--version"}, {"psql", "-V"}, {"apache2", "-v"},
+		{"httpd", "-v"}, {"tmux", "-V"}, {"screen", "-v"}, {"docker", "--version"},
+		{"openssl", "version"}, {"python3", "--version"}, {"gcc", "--version"},
+	} {
+		if o := lpRun(c[0], c[1:]...); o != "" {
+			out = append(out, strings.Split(o, "\n")[0])
+		}
+	}
+	return out
+}
+
+func lpContainerTools() []string {
+	var out []string
+	for _, b := range []string{"docker", "podman", "lxc", "crio", "runc", "crun", "nerdctl", "crictl", "ctr", "kubectl"} {
+		if p, err := exec.LookPath(b); err == nil {
+			out = append(out, p)
+		}
+	}
+	return out
 }
