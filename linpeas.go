@@ -77,6 +77,8 @@ func cmdLinpeas(args []string) {
 	fmt.Printf("%s=== e.linpeas (full) ===%s\n", cBold+cGreen, cReset)
 	fmt.Printf("%suser=%s uid=%d home=%s kernel=%s%s\n", cDim, c.user, c.uid, c.home, lpRead("/proc/sys/kernel/osrelease"), cReset)
 
+	lpBasicInfo(c)
+
 	sec("system")
 	fmt.Printf("hostname: %s\n", lpRead("/proc/sys/kernel/hostname"))
 	fmt.Printf("arch: %s\n", lpRun("uname", "-m"))
@@ -798,4 +800,93 @@ func lpContainerTools() []string {
 		}
 	}
 	return out
+}
+
+func lpBasicInfo(c *lpCtx) {
+	fmt.Printf("%s--- Basic information ---%s\n", cBold, cReset)
+	fmt.Printf("%sOS:%s %s\n", cBlue, cReset, lpFirstLine(lpRead("/proc/version"), lpRun("uname", "-a")))
+	fmt.Printf("%sUser & Groups:%s %s\n", cBlue, cReset, lpRun("id"))
+	fmt.Printf("%sHostname:%s %s\n", cBlue, cReset, lpRead("/proc/sys/kernel/hostname"))
+
+	fping, _ := exec.LookPath("fping")
+	ping, _ := exec.LookPath("ping")
+	if fping != "" {
+		fmt.Printf("%s[+] %s is available for network discovery%s\n", cYellow, fping, cReset)
+	} else if ping != "" {
+		fmt.Printf("%s[+] %s is available for network discovery%s\n", cYellow, ping, cReset)
+	} else {
+		fmt.Printf("%s[-] No network discovery capabilities (fping or ping not found)%s\n", cRed, cReset)
+	}
+
+	bash := lpFindBash()
+	nc := lpFindNC()
+	if bash != "" {
+		fmt.Printf("%s[+] %s is available for network discovery, port scanning and port forwarding%s\n", cYellow, bash, cReset)
+	}
+	if nc != "" {
+		fmt.Printf("%s[+] %s is available for network discovery & port scanning%s\n", cYellow, nc, cReset)
+	}
+	if bash == "" && nc == "" {
+		fmt.Printf("%s[-] No port scan capabilities (nc and bash not found)%s\n", cRed, cReset)
+	}
+	if nmap, _ := exec.LookPath("nmap"); nmap != "" {
+		fmt.Printf("%s[+] nmap is available for network discovery & port scanning%s\n", cYellow, cReset)
+	}
+
+	home := c.home
+	if home == "" {
+		if fi, err := os.Stat("/Users/" + c.user); err == nil && fi.IsDir() {
+			home = "/Users/" + c.user
+		} else {
+			home = "/home/" + c.user
+		}
+	}
+	fmt.Printf("%sHOMESEARCH:%s %s\n", cBlue, cReset, lpHomeSearch(home))
+}
+
+func lpFirstLine(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}
+
+func lpFindBash() string {
+	if p, err := exec.LookPath("bash"); err == nil {
+		if fi, err := os.Lstat(p); err == nil && fi.Mode()&os.ModeSymlink == 0 {
+			return p
+		}
+	}
+	if fi, err := os.Lstat("/bin/bash"); err == nil && fi.Mode()&os.ModeSymlink == 0 {
+		return "/bin/bash"
+	}
+	return ""
+}
+
+func lpFindNC() string {
+	for _, b := range []string{"nc", "netcat", "ncat", "nc.traditional", "nc.openbsd"} {
+		if p, err := exec.LookPath(b); err == nil {
+			return p
+		}
+	}
+	return ""
+}
+
+func lpHomeSearch(home string) string {
+	parts := []string{"/home/", "/Users/", "/root/", "/var/www"}
+	for _, l := range strings.Split(lpRead("/etc/passwd"), "\n") {
+		f := strings.Split(l, ":")
+		if len(f) < 6 || !strings.HasSuffix(f[6], "sh") {
+			continue
+		}
+		h := f[5]
+		if !strings.HasPrefix(h, "/root") && !strings.HasPrefix(h, "/home") &&
+			!strings.HasPrefix(h, "/Users") && !strings.HasPrefix(h, "/var/www") {
+			parts = append(parts, h)
+		}
+	}
+	if home != "" && !strings.Contains(strings.Join(parts, " "), home) {
+		parts = append([]string{home}, parts...)
+	}
+	return strings.Join(parts, " ")
 }
