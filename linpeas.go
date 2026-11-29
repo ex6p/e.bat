@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -12,273 +13,220 @@ import (
 	"syscall"
 )
 
-// e.linpeas — fast local privilege-escalation audit (stdlib only).
-// SUID/SGID + GTFOBins, sensitive file permissions, listening ports,
-// environment secrets and secret-bearing files.
+// e.linpeas — full local privilege-escalation audit (stdlib only).
+// SUID/SGID + GTFOBins, capabilities, writable/critical files, cron,
+// systemd, services, network, containers, software, secrets, CVE hints.
 
-var gtfoBins = map[string]bool{
+var lpGtfo = map[string]bool{
+	"awk": true, "gawk": true, "mawk": true, "base64": true, "bash": true,
 	"busybox": true, "cat": true, "cc": true, "chroot": true, "cp": true,
 	"cpio": true, "curl": true, "dash": true, "dd": true, "dmesg": true,
 	"docker": true, "dpkg": true, "env": true, "expect": true, "find": true,
 	"flock": true, "ftp": true, "gcc": true, "gem": true, "gdb": true,
 	"gunzip": true, "gzip": true, "head": true, "hexdump": true, "ionice": true,
 	"ip": true, "journalctl": true, "ld": true, "less": true, "lua": true,
-	"make": true, "mawk": true, "more": true, "mount": true, "mv": true,
-	"nano": true, "nc": true, "ncat": true, "nice": true, "nl": true,
-	"node": true, "nohup": true, "npm": true, "nsenter": true, "od": true,
-	"openssl": true, "perl": true, "php": true, "pickle": true, "pip": true,
-	"pip3": true, "podman": true, "pkexec": true, "python": true, "python3": true,
-	"readelf": true, "restic": true, "rpm": true, "rsync": true, "ruby": true,
-	"runuser": true, "scp": true, "sed": true, "sh": true, "ssh": true,
-	"stdbuf": true, "strace": true, "su": true, "sudo": true, "tar": true,
-	"taskset": true, "tclsh": true, "tee": true, "telnet": true, "timeout": true,
-	"tmux": true, "unshare": true, "unzip": true, "vi": true, "vim": true,
-	"wget": true, "wish": true, "xxd": true, "zip": true,
+	"make": true, "more": true, "mount": true, "mv": true, "nano": true,
+	"nc": true, "ncat": true, "nice": true, "nl": true, "node": true,
+	"nohup": true, "npm": true, "nsenter": true, "od": true, "openssl": true,
+	"perl": true, "php": true, "pip": true, "pip3": true, "podman": true,
+	"pkexec": true, "python": true, "python3": true, "readelf": true,
+	"restic": true, "rpm": true, "rsync": true, "ruby": true, "runuser": true,
+	"scp": true, "sed": true, "sh": true, "ssh": true, "stdbuf": true,
+	"strace": true, "su": true, "sudo": true, "tar": true, "taskset": true,
+	"tclsh": true, "tee": true, "telnet": true, "timeout": true, "tmux": true,
+	"unshare": true, "unzip": true, "vi": true, "vim": true, "wget": true,
+	"wish": true, "xxd": true, "zip": true,
 }
 
-type linpeasFinding struct {
+type lpFinding struct {
 	critical bool
 	text     string
 }
 
-func linpeasUsage() {
-	fmt.Println(`e.linpeas — fast local privesc audit
+type lpCtx struct {
+	mu    sync.Mutex
+	out   []lpFinding
+	home  string
+	uid   int
+	user  string
+	level int
+}
 
-  e.linpeas [path ...]     audit (default: /usr /bin /sbin /opt /home /var/www /srv /etc)
+func (c *lpCtx) add(critical bool, format string, a ...any) {
+	c.mu.Lock()
+	c.out = append(c.out, lpFinding{critical, fmt.Sprintf(format, a...)})
+	c.mu.Unlock()
+}
+
+func linpeasUsage() {
+	fmt.Println(`e.linpeas — full local privesc audit
+
+  e.linpeas [path ...]     audit (default: /usr /bin /sbin /lib /opt /snap /home /root /var/www /srv /etc)
   ./e.bat --linpeas        run at startup and exit`)
 }
 
 func cmdLinpeas(args []string) {
-	var out []linpeasFinding
-	add := func(critical bool, format string, a ...any) {
-		out = append(out, linpeasFinding{critical, fmt.Sprintf(format, a...)})
-	}
-
+	c := &lpCtx{home: mustHome(), uid: os.Geteuid(), user: userName()}
 	roots := args
 	if len(roots) == 0 {
 		roots = []string{"/usr", "/bin", "/sbin", "/lib", "/opt", "/snap", "/home", "/root", "/var/www", "/srv", "/etc"}
 	}
 
-	// SUID/SGID
-	suid, sgid := findSuidSgid(roots)
+	sec := func(name string) { fmt.Printf("\n%s--- %s ---%s\n", cBold, name, cReset) }
+
+	fmt.Printf("%s=== e.linpeas (full) ===%s\n", cBold+cGreen, cReset)
+	fmt.Printf("%suser=%s uid=%d home=%s kernel=%s%s\n", cDim, c.user, c.uid, c.home, lpRead("/proc/sys/kernel/osrelease"), cReset)
+
+	sec("system")
+	fmt.Printf("hostname: %s\n", lpRead("/proc/sys/kernel/hostname"))
+	fmt.Printf("arch: %s\n", lpRead("/proc/sys/kernel/arch"))
+	fmt.Printf("distro: %s\n", lpDistro())
+
+	sec("users")
+	for _, u := range lpUsers() {
+		fmt.Println(u)
+	}
+
+	sec("sudo")
+	if o := lpRun("sudo", "-nS", "-l"); o != "" {
+		c.add(true, "SUDO NOPASSWD:\n%s", o)
+	}
+
+	sec("capabilities")
+	for _, l := range lpCaps() {
+		c.add(true, "CAP: %s", l)
+	}
+
+	sec("suid/sgid")
+	suid, sgid := lpSuidSgid(roots)
 	for _, p := range suid {
 		base := filepath.Base(p)
-		if gtfoBins[base] {
-			add(true, "SUID GTFOBins: %s (%s)", p, base)
+		if lpGtfo[base] {
+			c.add(true, "SUID GTFOBins: %s (%s)", p, base)
 		} else {
-			add(false, "SUID: %s", p)
+			c.add(false, "SUID: %s", p)
 		}
 	}
 	for _, p := range sgid {
-		add(false, "SGID: %s", p)
+		c.add(false, "SGID: %s", p)
 	}
 
-	// sensitive files
+	sec("sensitive files")
 	for _, f := range []string{"/etc/shadow", "/etc/passwd", "/etc/sudoers", "/etc/gshadow", "/root/.ssh/id_rsa"} {
 		if st, err := os.Stat(f); err == nil {
-			r := readable(f)
-			w := writable(f)
+			r, w := lpReadable(f), lpWritable(f)
 			if r || w {
-				add(r || w, "%s readable=%v writable=%v mode=%v", f, r, w, st.Mode().Perm())
+				c.add(r || w, "%s readable=%v writable=%v mode=%v", f, r, w, st.Mode().Perm())
 			}
 		}
 	}
 
-	// listening ports
-	for _, l := range listenPorts() {
-		add(false, "LISTEN %s", l)
+	sec("critical writable")
+	for _, f := range lpCriticalFiles() {
+		if lpWritable(f) {
+			c.add(true, "WRITABLE CRITICAL: %s", f)
+		}
+	}
+	for _, d := range lpCriticalDirs() {
+		if lpWritable(d) {
+			c.add(true, "WRITABLE CRITICAL DIR: %s", d)
+		}
 	}
 
-	// environment
+	sec("path")
+	for _, d := range lpPathWritable() {
+		c.add(true, "WRITABLE PATH DIR: %s", d)
+	}
+
+	sec("cron")
+	for _, f := range lpCronFiles() {
+		c.add(lpWritable(f), "CRON: %s", f)
+	}
+
+	sec("systemd")
+	for _, f := range lpSystemdWritable() {
+		c.add(true, "WRITABLE SYSTEMD: %s", f)
+	}
+
+	sec("services")
+	for _, f := range lpServiceWritable() {
+		c.add(true, "WRITABLE SERVICE: %s", f)
+	}
+
+	sec("network")
+	for _, l := range lpListen() {
+		c.add(false, "LISTEN %s", l)
+	}
+	if o := lpRun("ss", "-tunlp"); o != "" {
+		fmt.Println(o)
+	}
+
+	sec("containers")
+	if _, err := os.Stat("/var/run/docker.sock"); err == nil {
+		c.add(true, "DOCKER SOCKET: /var/run/docker.sock")
+	}
+	if o := lpRun("groups"); strings.Contains(o, "docker") {
+		c.add(true, "USER IN DOCKER GROUP")
+	}
+	if b, _ := os.ReadFile("/proc/1/environ"); strings.Contains(string(b), "container=lxc") {
+		c.add(true, "LXC CONTAINER")
+	}
+
+	sec("mounts")
+	for _, m := range lpMounts() {
+		fmt.Println(m)
+	}
+	if o := lpRead("/etc/exports"); strings.Contains(o, "no_root_squash") {
+		c.add(true, "NFS no_root_squash")
+	}
+
+	sec("environment")
 	for _, e := range os.Environ() {
-		k := e
-		if i := strings.IndexByte(e, '='); i >= 0 {
-			k = e[:i]
-		}
-		up := strings.ToUpper(k)
+		up := strings.ToUpper(e)
 		if strings.Contains(up, "TOKEN") || strings.Contains(up, "SECRET") ||
 			strings.Contains(up, "PASS") || strings.Contains(up, "APIKEY") {
-			add(true, "ENV %s", e)
+			c.add(true, "ENV %s", e)
 		}
 	}
 
-	// secret files
-	for _, f := range findSecretFiles(roots) {
-		add(true, "SECRET FILE: %s", f)
+	sec("secret files")
+	for _, f := range lpSecretFiles(roots) {
+		c.add(true, "SECRET FILE: %s", f)
 	}
 
-	sort.SliceStable(out, func(i, j int) bool { return out[i].critical && !out[j].critical })
-	fmt.Printf("%s=== e.linpeas ===%s\n", cBold+cGreen, cReset)
-
-	section := func(name string) {
-		fmt.Printf("\n%s--- %s ---%s\n", cBold, name, cReset)
-	}
-	section("system")
-	fmt.Printf("kernel: %s\n", readFirstLine("/proc/version"))
-	fmt.Printf("hostname: %s\n", hostname())
-	fmt.Printf("uid: %d\n", os.Geteuid())
-
-	section("users")
-	for _, u := range passwdUsers() {
-		fmt.Printf("%s\n", u)
+	sec("history")
+	for _, l := range lpHistory() {
+		c.add(true, "HISTORY: %s", l)
 	}
 
-	section("sudo")
-	for _, f := range sudoersFiles() {
-		add(true, "SUDOERS readable: %s", f)
+	sec("backups")
+	for _, f := range lpBackups(roots) {
+		c.add(false, "BACKUP: %s", f)
 	}
 
-	section("cron")
-	for _, f := range cronFiles() {
-		add(false, "CRON: %s", f)
+	sec("processes")
+	for _, p := range lpProcs() {
+		fmt.Println(p)
 	}
 
-	section("mounts")
-	for _, m := range mountOpts() {
-		fmt.Printf("%s\n", m)
+	sec("kernel exploits")
+	for _, l := range lpCVE() {
+		c.add(true, "%s", l)
 	}
 
-	section("docker")
-	if _, err := os.Stat("/var/run/docker.sock"); err == nil {
-		add(true, "docker.sock present: /var/run/docker.sock")
-	}
-
-	section("path-writable")
-	for _, d := range pathWritable() {
-		add(true, "PATH writable dir: %s", d)
-	}
-
-	section("processes")
-	for _, p := range topProcesses() {
-		fmt.Printf("%s\n", p)
-	}
-
-	section("findings")
-	for _, f := range out {
+	sec("findings")
+	sort.SliceStable(c.out, func(i, j int) bool { return c.out[i].critical && !c.out[j].critical })
+	for _, f := range c.out {
 		if f.critical {
 			fmt.Printf("%s[!] %s%s\n", cRed, f.text, cReset)
 		} else {
 			fmt.Printf("    %s\n", f.text)
 		}
 	}
-	fmt.Printf("%s%d finding(s), %d critical%s\n", cDim, len(out), countCritical(out), cReset)
+	fmt.Printf("%s%d finding(s), %d critical%s\n", cDim, len(c.out), lpCount(c.out), cReset)
 }
 
-func readFirstLine(p string) string {
-	b, err := os.ReadFile(p)
-	if err != nil {
-		return "?"
-	}
-	if i := strings.IndexByte(string(b), '\n'); i >= 0 {
-		return string(b[:i])
-	}
-	return strings.TrimSpace(string(b))
-}
-
-func hostname() string {
-	b, err := os.ReadFile("/proc/sys/kernel/hostname")
-	if err != nil {
-		return "?"
-	}
-	return strings.TrimSpace(string(b))
-}
-
-func passwdUsers() []string {
-	b, err := os.ReadFile("/etc/passwd")
-	if err != nil {
-		return nil
-	}
-	var out []string
-	for _, l := range strings.Split(string(b), "\n") {
-		f := strings.Split(l, ":")
-		if len(f) < 7 {
-			continue
-		}
-		uid, _ := strconv.Atoi(f[2])
-		if uid == 0 || f[6] == "/bin/bash" || f[6] == "/bin/sh" || f[6] == "/bin/zsh" {
-			out = append(out, fmt.Sprintf("%s uid=%d shell=%s home=%s", f[0], uid, f[6], f[5]))
-		}
-	}
-	return out
-}
-
-func sudoersFiles() []string {
-	var out []string
-	for _, p := range []string{"/etc/sudoers", "/etc/sudoers.d", "/etc/pam.d/su"} {
-		if readable(p) {
-			out = append(out, p)
-		}
-	}
-	return out
-}
-
-func cronFiles() []string {
-	var out []string
-	for _, d := range []string{"/etc/cron", "/etc/cron.d", "/etc/cron.daily", "/etc/cron.hourly", "/var/spool/cron"} {
-		entries, err := os.ReadDir(d)
-		if err != nil {
-			continue
-		}
-		for _, e := range entries {
-			out = append(out, filepath.Join(d, e.Name()))
-		}
-	}
-	return out
-}
-
-func mountOpts() []string {
-	b, err := os.ReadFile("/proc/mounts")
-	if err != nil {
-		return nil
-	}
-	var out []string
-	for _, l := range strings.Split(string(b), "\n") {
-		f := strings.Fields(l)
-		if len(f) >= 4 && (strings.Contains(f[3], "noexec") || strings.Contains(f[3], "nosuid")) {
-			out = append(out, fmt.Sprintf("%s on %s (%s)", f[0], f[1], f[3]))
-		}
-	}
-	return out
-}
-
-func pathWritable() []string {
-	var out []string
-	for _, d := range strings.Split(os.Getenv("PATH"), ":") {
-		if d != "" && writable(d) {
-			out = append(out, d)
-		}
-	}
-	return out
-}
-
-func topProcesses() []string {
-	entries, err := os.ReadDir("/proc")
-	if err != nil {
-		return nil
-	}
-	var out []string
-	for _, e := range entries {
-		pid := e.Name()
-		if _, err := strconv.Atoi(pid); err != nil {
-			continue
-		}
-		cmd, _ := os.ReadFile(filepath.Join("/proc", pid, "cmdline"))
-		if len(cmd) == 0 {
-			continue
-		}
-		line := strings.ReplaceAll(string(cmd), "\x00", " ")
-		line = strings.TrimSpace(line)
-		if line != "" {
-			out = append(out, fmt.Sprintf("%s %s", pid, line))
-		}
-		if len(out) >= 20 {
-			break
-		}
-	}
-	return out
-}
-
-func countCritical(f []linpeasFinding) int {
+func lpCount(f []lpFinding) int {
 	n := 0
 	for _, x := range f {
 		if x.critical {
@@ -288,7 +236,15 @@ func countCritical(f []linpeasFinding) int {
 	return n
 }
 
-func readable(p string) bool {
+func lpRead(p string) string {
+	b, err := os.ReadFile(p)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(b))
+}
+
+func lpReadable(p string) bool {
 	f, err := os.Open(p)
 	if err != nil {
 		return false
@@ -297,11 +253,50 @@ func readable(p string) bool {
 	return true
 }
 
-func writable(p string) bool {
-	return syscall.Access(p, 2) == nil
+func lpWritable(p string) bool { return syscall.Access(p, 2) == nil }
+
+func lpRun(name string, args ...string) string {
+	b, _ := exec.Command(name, args...).CombinedOutput()
+	return strings.TrimSpace(string(b))
 }
 
-func findSuidSgid(roots []string) (suid, sgid []string) {
+func lpDistro() string {
+	if b := lpRead("/etc/os-release"); b != "" {
+		for _, l := range strings.Split(b, "\n") {
+			if strings.HasPrefix(l, "PRETTY_NAME=") {
+				return strings.Trim(strings.TrimPrefix(l, "PRETTY_NAME="), `"`)
+			}
+		}
+	}
+	return lpRead("/etc/arch-release")
+}
+
+func lpUsers() []string {
+	var out []string
+	for _, l := range strings.Split(lpRead("/etc/passwd"), "\n") {
+		f := strings.Split(l, ":")
+		if len(f) < 7 {
+			continue
+		}
+		uid, _ := strconv.Atoi(f[2])
+		if uid == 0 || strings.Contains(f[6], "sh") {
+			out = append(out, fmt.Sprintf("%s uid=%d shell=%s home=%s", f[0], uid, f[6], f[5]))
+		}
+	}
+	return out
+}
+
+func lpCaps() []string {
+	var out []string
+	for _, l := range strings.Split(lpRun("getcap", "-r", "/"), "\n") {
+		if strings.TrimSpace(l) != "" {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+func lpSuidSgid(roots []string) (suid, sgid []string) {
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, 64)
@@ -318,7 +313,7 @@ func findSuidSgid(roots []string) (suid, sgid []string) {
 				}
 				if d.IsDir() {
 					sem <- struct{}{}
-					walkSuidDir(path, &mu, &suid, &sgid)
+					walkLpSuid(path, &mu, &suid, &sgid)
 					<-sem
 					return fs.SkipDir
 				}
@@ -330,7 +325,7 @@ func findSuidSgid(roots []string) (suid, sgid []string) {
 	return
 }
 
-func walkSuidDir(dir string, mu *sync.Mutex, suid, sgid *[]string) {
+func walkLpSuid(dir string, mu *sync.Mutex, suid, sgid *[]string) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return
@@ -356,7 +351,67 @@ func walkSuidDir(dir string, mu *sync.Mutex, suid, sgid *[]string) {
 	}
 }
 
-func listenPorts() []string {
+func lpCriticalFiles() []string {
+	return []string{"/etc/passwd", "/etc/shadow", "/etc/sudoers", "/etc/profile", "/etc/bash.bashrc",
+		"/etc/environment", "/etc/hosts.allow", "/etc/hosts.deny", "/etc/sysctl.conf",
+		"/root/.ssh/authorized_keys", "/etc/crontab", "/etc/fstab"}
+}
+
+func lpCriticalDirs() []string {
+	return []string{"/etc/cron.d", "/etc/cron.daily", "/etc/cron.hourly", "/etc/cron.weekly",
+		"/etc/profile.d", "/etc/sudoers.d", "/etc/pam.d", "/etc/logrotate.d",
+		"/etc/modprobe.d", "/etc/sysctl.d", "/root"}
+}
+
+func lpPathWritable() []string {
+	var out []string
+	for _, d := range strings.Split(os.Getenv("PATH"), ":") {
+		if d != "" && lpWritable(d) {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+func lpCronFiles() []string {
+	var out []string
+	for _, d := range []string{"/etc/cron", "/etc/cron.d", "/etc/cron.daily", "/etc/cron.hourly", "/etc/cron.weekly", "/var/spool/cron"} {
+		entries, err := os.ReadDir(d)
+		if err != nil {
+			continue
+		}
+		for _, e := range entries {
+			out = append(out, filepath.Join(d, e.Name()))
+		}
+	}
+	return out
+}
+
+func lpSystemdWritable() []string {
+	var out []string
+	for _, d := range []string{"/etc/systemd", "/lib/systemd", "/usr/lib/systemd"} {
+		lpWalk(d, func(p string, fi os.FileInfo) {
+			if lpWritable(p) && (strings.HasSuffix(p, ".service") || strings.HasSuffix(p, ".timer")) {
+				out = append(out, p)
+			}
+		})
+	}
+	return out
+}
+
+func lpServiceWritable() []string {
+	var out []string
+	for _, d := range []string{"/etc/init.d", "/etc/rc.d", "/etc/init", "/etc/xinetd.d"} {
+		lpWalk(d, func(p string, fi os.FileInfo) {
+			if lpWritable(p) {
+				out = append(out, p)
+			}
+		})
+	}
+	return out
+}
+
+func lpListen() []string {
 	var out []string
 	for _, f := range []string{"/proc/net/tcp", "/proc/net/tcp6"} {
 		b, err := os.ReadFile(f)
@@ -384,30 +439,146 @@ func listenPorts() []string {
 	return out
 }
 
-var secretNames = map[string]bool{
-	".env": true, "id_rsa": true, "id_ed25519": true, ".bash_history": true,
-	".zsh_history": true, ".netrc": true, ".git-credentials": true,
-	".npmrc": true, ".pypirc": true, ".dockercfg": true, "config.json": true,
-	"wp-config.php": true, "config.php": true, "settings.py": true,
+func lpMounts() []string {
+	var out []string
+	for _, l := range strings.Split(lpRead("/proc/mounts"), "\n") {
+		f := strings.Fields(l)
+		if len(f) >= 4 && (strings.Contains(f[3], "noexec") || strings.Contains(f[3], "nosuid")) {
+			out = append(out, fmt.Sprintf("%s on %s (%s)", f[0], f[1], f[3]))
+		}
+	}
+	return out
 }
 
-func findSecretFiles(roots []string) []string {
+var lpSecretNames = map[string]bool{
+	".env": true, "id_rsa": true, "id_ed25519": true, ".bash_history": true,
+	".zsh_history": true, ".netrc": true, ".git-credentials": true,
+	".npmrc": true, ".pypirc": true, ".dockercfg": true, "wp-config.php": true,
+	"config.php": true, "settings.py": true,
+}
+
+func lpSecretFiles(roots []string) []string {
 	var out []string
 	seen := map[string]bool{}
 	for _, root := range roots {
-		filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-			if err != nil || d.IsDir() {
-				return nil
+		lpWalk(root, func(p string, fi os.FileInfo) {
+			n := fi.Name()
+			if (lpSecretNames[n] || strings.HasSuffix(n, "_rsa")) && !seen[p] {
+				seen[p] = true
+				out = append(out, p)
 			}
-			name := d.Name()
-			if secretNames[name] || strings.HasSuffix(name, "_rsa") {
-				if !seen[path] {
-					seen[path] = true
-					out = append(out, path)
-				}
-			}
-			return nil
 		})
 	}
 	return out
+}
+
+func lpHistory() []string {
+	var out []string
+	for _, h := range []string{".bash_history", ".zsh_history", ".history"} {
+		b, err := os.ReadFile(filepath.Join(mustHome(), h))
+		if err != nil {
+			continue
+		}
+		for _, l := range strings.Split(string(b), "\n") {
+			ll := strings.ToLower(l)
+			if strings.Contains(ll, "pass") || strings.Contains(ll, "token") || strings.Contains(ll, "secret") {
+				out = append(out, l)
+			}
+		}
+	}
+	return out
+}
+
+func lpBackups(roots []string) []string {
+	var out []string
+	for _, root := range roots {
+		lpWalk(root, func(p string, fi os.FileInfo) {
+			n := strings.ToLower(fi.Name())
+			if (strings.Contains(n, "backup") || strings.Contains(n, "dump") || strings.Contains(n, "bak")) &&
+				(strings.HasSuffix(n, ".sql") || strings.HasSuffix(n, ".tar") || strings.HasSuffix(n, ".zip") || strings.HasSuffix(n, ".gz")) {
+				out = append(out, p)
+			}
+		})
+	}
+	return out
+}
+
+func lpProcs() []string {
+	var out []string
+	entries, _ := os.ReadDir("/proc")
+	for _, e := range entries {
+		pid := e.Name()
+		if _, err := strconv.Atoi(pid); err != nil {
+			continue
+		}
+		cmd, _ := os.ReadFile(filepath.Join("/proc", pid, "cmdline"))
+		if len(cmd) == 0 {
+			continue
+		}
+		line := strings.TrimSpace(strings.ReplaceAll(string(cmd), "\x00", " "))
+		if line != "" {
+			out = append(out, fmt.Sprintf("%s %s", pid, line))
+		}
+		if len(out) >= 30 {
+			break
+		}
+	}
+	return out
+}
+
+func lpCVE() []string {
+	rel := lpRead("/proc/sys/kernel/osrelease")
+	var out []string
+	if lpVerBetween(rel, "2.6.22", "3.9") {
+		out = append(out, "CVE-2016-5195 Dirty COW")
+	}
+	if lpVerBetween(rel, "5.8", "5.16") {
+		out = append(out, "CVE-2022-0847 Dirty Pipe")
+	}
+	if lpVerBetween(rel, "4.4", "5.22") {
+		out = append(out, "CVE-2021-4034 PwnKit (pkexec)")
+	}
+	if lpVerBetween(rel, "2.6.39", "3.4") {
+		out = append(out, "CVE-2012-0056 / overlayfs")
+	}
+	return out
+}
+
+func lpVerBetween(rel, lo, hi string) bool {
+	return lpVerCmp(rel, lo) >= 0 && lpVerCmp(rel, hi) <= 0
+}
+
+func lpVerCmp(a, b string) int {
+	pa, pb := lpParts(a), lpParts(b)
+	for i := 0; i < 3; i++ {
+		if pa[i] != pb[i] {
+			if pa[i] < pb[i] {
+				return -1
+			}
+			return 1
+		}
+	}
+	return 0
+}
+
+func lpParts(v string) [3]int {
+	var p [3]int
+	fmt.Sscanf(v, "%d.%d.%d", &p[0], &p[1], &p[2])
+	return p
+}
+
+func lpWalk(root string, fn func(string, os.FileInfo)) {
+	filepath.Walk(root, func(p string, fi os.FileInfo, err error) error {
+		if err != nil || fi == nil {
+			return nil
+		}
+		if fi.IsDir() {
+			if p == "/proc" || p == "/sys" || p == "/dev" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		fn(p, fi)
+		return nil
+	})
 }
