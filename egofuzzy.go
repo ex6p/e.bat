@@ -49,6 +49,12 @@ type gofuzzyOpts struct {
 	filterLines int
 	filterRe    string
 	autoCal     bool
+	calSizeMin  int
+	calSizeMax  int
+	calWordMin  int
+	calWordMax  int
+	calLineMin  int
+	calLineMax  int
 	rate        int
 	replay      string
 	exts        []string
@@ -224,7 +230,7 @@ func cmdEGofuzzy(args []string) {
 		o.rawReq = raw
 	}
 	if o.threads < 1 {
-		o.threads = 8
+		o.threads = 50
 	}
 	if o.hideCodes == nil {
 		o.hideCodes = map[int]bool{}
@@ -264,7 +270,13 @@ func cmdEGofuzzy(args []string) {
 			}
 			return nil
 		},
-		Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}},
+		Transport: &http.Transport{
+			TLSClientConfig:     &tls.Config{InsecureSkipVerify: true},
+			MaxIdleConns:        o.threads * 2,
+			MaxIdleConnsPerHost: o.threads,
+			MaxConnsPerHost:     o.threads,
+			IdleConnTimeout:     90 * time.Second,
+		},
 	}
 
 	header := splitGofuzzyHeaders(o.header)
@@ -282,18 +294,31 @@ func cmdEGofuzzy(args []string) {
 		baseStr = strings.TrimSuffix(base.String(), "/")
 	}
 
-	// auto-calibration: baseline request, filter its size/words/lines
-	if o.autoCal && !o.silent {
-		cal := &gfRequest{method: o.method, url: baseStr, header: header, data: o.data, ext: "", payload: "eBatCal" + strconv.FormatInt(time.Now().UnixNano()%100000, 10)}
-		var r *gfResult
-		if o.rawReq != nil {
-			r, _ = invokeRawGofuzzy(client, o, cal.payload)
-		} else if baseStr != "" {
-			r, _ = invokeGofuzzy(client, o, cal, false)
+	// auto-calibration: several baseline requests, filter by min/max range
+	if o.autoCal {
+		var sizes, words, lines []int
+		for i := 0; i < 3; i++ {
+			payload := "eBatCal" + strconv.FormatInt(time.Now().UnixNano()%1000000, 10) + strconv.Itoa(i)
+			var r *gfResult
+			if o.rawReq != nil {
+				r, _ = invokeRawGofuzzy(client, o, payload)
+			} else if baseStr != "" {
+				r, _ = invokeGofuzzy(client, o, &gfRequest{method: o.method, url: baseStr, header: header, data: o.data, ext: "", payload: payload}, false)
+			}
+			if r != nil {
+				sizes = append(sizes, r.ContentLength)
+				words = append(words, r.NumWords)
+				lines = append(lines, r.NumLines)
+			}
 		}
-		if r != nil {
-			o.filterSize, o.filterWords, o.filterLines = r.ContentLength, r.NumWords, r.NumLines
-			fmt.Printf("%sauto-calibrate: size=%d words=%d lines=%d (filtered)%s\n", cDim, r.ContentLength, r.NumWords, r.NumLines, cReset)
+		if len(sizes) > 0 {
+			o.calSizeMin, o.calSizeMax = minInt(sizes), maxInt(sizes)
+			o.calWordMin, o.calWordMax = minInt(words), maxInt(words)
+			o.calLineMin, o.calLineMax = minInt(lines), maxInt(lines)
+			if !o.silent {
+				fmt.Printf("%sauto-calibrate: size=%d..%d words=%d..%d lines=%d..%d (filtered)%s\n", cDim,
+					o.calSizeMin, o.calSizeMax, o.calWordMin, o.calWordMax, o.calLineMin, o.calLineMax, cReset)
+			}
 		}
 	}
 
@@ -307,7 +332,7 @@ func cmdEGofuzzy(args []string) {
 	// producer
 	queue := make(chan *gfRequest, o.threads*o.threads)
 	var wg sync.WaitGroup
-	var done, matched int64
+	var done, matched, filtered int64
 	var mu sync.Mutex
 	var results []gfResult
 
@@ -363,6 +388,7 @@ func cmdEGofuzzy(args []string) {
 					continue
 				}
 				if !gofuzzyFilter(o, res, matchRe, filterRe) {
+					atomic.AddInt64(&filtered, 1)
 					continue
 				}
 				atomic.AddInt64(&matched, 1)
@@ -383,7 +409,7 @@ func cmdEGofuzzy(args []string) {
 
 	wg.Wait()
 	fmt.Fprintln(os.Stderr)
-	fmt.Printf("%sdone: %d matched / %d requests%s\n", cDim, atomic.LoadInt64(&matched), atomic.LoadInt64(&done), cReset)
+	fmt.Printf("%sdone: %d matched / %d requests (%d filtered)%s\n", cDim, atomic.LoadInt64(&matched), atomic.LoadInt64(&done), atomic.LoadInt64(&filtered), cReset)
 	writeGofuzzyOutput(o, results)
 }
 
@@ -556,6 +582,13 @@ func gofuzzyFilter(o gofuzzyOpts, r *gfResult, matchRe, filterRe *regexp.Regexp)
 		o.hideHeader[r.HeaderSize] {
 		return false
 	}
+	if o.autoCal {
+		if r.ContentLength >= o.calSizeMin && r.ContentLength <= o.calSizeMax &&
+			r.NumWords >= o.calWordMin && r.NumWords <= o.calWordMax &&
+			r.NumLines >= o.calLineMin && r.NumLines <= o.calLineMax {
+			return false
+		}
+	}
 	if o.filterSize > 0 && r.ContentLength == o.filterSize {
 		return false
 	}
@@ -626,4 +659,24 @@ func writeGofuzzyOutput(o gofuzzyOpts, results []gfResult) {
 		os.WriteFile(o.outFile, []byte(b.String()), 0o644)
 	}
 	fmt.Printf("%ssaved: %s%s\n", cDim, o.outFile, cReset)
+}
+
+func minInt(v []int) int {
+	m := v[0]
+	for _, x := range v {
+		if x < m {
+			m = x
+		}
+	}
+	return m
+}
+
+func maxInt(v []int) int {
+	m := v[0]
+	for _, x := range v {
+		if x > m {
+			m = x
+		}
+	}
+	return m
 }
