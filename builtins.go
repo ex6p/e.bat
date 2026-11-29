@@ -83,8 +83,6 @@ CTF utilities:
 Offensive helpers:
   revshell <lhost> <lport> [type]   print reverse shell payloads
   listen <port>                     start an nc listener
-  listen -ip <ip> -p <port>         native pseudo-ssh c2 listener
-  connect <ip> <port>               join a c2 listener (e.bat shell)
   inject shN [ip] [port]            self-drop e.bat to target + connect
   e.cat ...                         native netcat/ncat alternative (stdlib only)
     e.cat <host> <port>             TCP client
@@ -215,8 +213,6 @@ CTF:
 Атака:
   revshell <lhost> <lport> [тип]   reverse shell
   listen <порт>                    nc-листенер
-  listen -ip <ip> -p <порт>        нативный c2-листенер (pseudo-ssh)
-  connect <ip> <порт>              подключиться к c2 (шелл e.bat)
   inject shN [ip] [порт]           закинуть e.bat на цель и подключиться
   e.cat ...                        нативный аналог netcat/ncat (только stdlib)
     e.cat <host> <port>            TCP-клиент
@@ -707,14 +703,7 @@ func dispatch(line string) (handled bool, exit bool) {
 	case "revshell":
 		cmdRevshell(args)
 	case "listen":
-		ip, port, ok := parseC2Listen(args)
-		if ok {
-			cmdListenC2(ip, port)
-		} else {
-			cmdListen(args)
-		}
-	case "connect":
-		cmdConnect(args)
+		cmdListen(args)
 	case "recon":
 		cmdRecon(args)
 	case "report":
@@ -783,14 +772,8 @@ func dispatch(line string) (handled bool, exit bool) {
 		cmdCatch(args)
 	case "shells":
 		cmdShells(args)
-	case "send":
+	case "send", "inject":
 		cmdShellSend(args)
-	case "inject":
-		if len(args) <= 1 {
-			cmdInject(args)
-		} else {
-			cmdShellSend(args)
-		}
 	case "push":
 		cmdPush(args)
 	case "jobs":

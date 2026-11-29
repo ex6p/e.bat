@@ -59,9 +59,7 @@ func promptString() string {
 	}
 	loc := fmt.Sprintf("%s:%s", userName(), shortCwd())
 	tag := ""
-	if c2Mode {
-		tag = "[!] "
-	} else if curSession != "default" {
+	if curSession != "default" {
 		tag = "[" + curSession + "] "
 	}
 	if currentModule != nil {
@@ -81,10 +79,6 @@ func processLine(line string) (exit bool) {
 	}
 	if expanded, ok := expandAlias(line); ok {
 		line = expanded
-	}
-	if c2Mode && isPowerCommand(line) {
-		warn("blocked in c2 session: %s", line)
-		return false
 	}
 	// shell-style "name=value" sets a variable (shortest form).
 	if name, val, ok := parseAssign(line); ok {
@@ -151,10 +145,6 @@ func printLogo() {
 
 // printBanner shows the logo and a 3-line quick hint at startup.
 func printBanner() {
-	if c2Mode {
-		fmt.Printf("%se.bat %s%s — c2 session (pseudo-ssh)%s\n", cBold+cGreen, version, cReset, cReset)
-		return
-	}
 	printLogo()
 	fmt.Printf("%se.bat %s%s — interactive CTF shell\n", cBold+cGreen, version, cReset)
 	fmt.Printf("%shelp%s commands | %stools%s modules | %suse <tool>%s load | %ss1..s9%s sessions\n", cGreen, cReset, cGreen, cReset, cGreen, cReset, cGreen, cReset)
@@ -206,7 +196,6 @@ func main() {
 		webFlag  bool
 		webPort  int
 		setupFlg bool
-		c2Flag   bool
 		runCmd   string
 	)
 	flag.BoolVar(&showVer, "version", false, "print version")
@@ -217,14 +206,10 @@ func main() {
 	flag.BoolVar(&webFlag, "web", false, "start the web interface")
 	flag.IntVar(&webPort, "web-port", 8080, "web interface port")
 	flag.BoolVar(&setupFlg, "setup", false, "install all required tools")
-	flag.BoolVar(&c2Flag, "c2", false, "internal: pseudo-ssh c2 session")
 	flag.StringVar(&runCmd, "run", "", "internal: run one command line and exit")
 	flag.Parse()
 
 	loadConfig()
-	if c2Flag {
-		c2Mode = true
-	}
 
 	switch {
 	case showVer:

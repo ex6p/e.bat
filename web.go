@@ -60,9 +60,7 @@ func webPrompt() string {
 	}
 	loc := fmt.Sprintf("%s:%s", userName(), shortCwd())
 	tag := ""
-	if c2Mode {
-		tag = "[!] "
-	} else if curSession != "default" {
+	if curSession != "default" {
 		tag = "[" + curSession + "] "
 	}
 	if currentModule != nil {
