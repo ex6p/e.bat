@@ -155,6 +155,8 @@ func cmdLinpeas(args []string) {
 		c.add(true, "WRITABLE SERVICE: %s", f)
 	}
 
+	lpProcInfo(c)
+
 	sec("network")
 	for _, l := range lpListen() {
 		c.add(false, "LISTEN %s", l)
@@ -213,6 +215,8 @@ func cmdLinpeas(args []string) {
 	}
 
 	lpCloudInfo(c)
+
+	lpProcInfo(c)
 
 	sec("network")
 	for _, n := range lpNetwork() {
@@ -1203,3 +1207,89 @@ func lpFind(root string, pred func(string, os.FileInfo) bool) []string {
 }
 
 func lpExcluded(p string) bool { return false }
+
+func lpProcInfo(c *lpCtx) {
+	sec := func(n string) { fmt.Printf("\n%s--- %s ---%s\n", cBold, n, cReset) }
+
+	sec("Running processes (cleaned)")
+	pslist := lpRun("ps", "-eo", "pid,user,args")
+	fmt.Println(pslist)
+	for _, l := range strings.Split(pslist, "\n") {
+		f := strings.Fields(l)
+		if len(f) > 2 && f[1] == "root" {
+			c.add(false, "ROOT PROC: "+l)
+		}
+	}
+
+	sec("Process environment diff")
+	curEnv := lpRead("/proc/self/environ")
+	curSet := map[string]bool{}
+	for _, e := range strings.Split(curEnv, "\x00") {
+		curSet[e] = true
+	}
+	entries, _ := os.ReadDir("/proc")
+	count := 0
+	for _, e := range entries {
+		pid := e.Name()
+		if _, err := strconv.Atoi(pid); err != nil {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join("/proc", pid, "environ"))
+		if err != nil {
+			continue
+		}
+		var extra []string
+		for _, v := range strings.Split(string(b), "\x00") {
+			if v != "" && !curSet[v] {
+				extra = append(extra, v)
+			}
+		}
+		if len(extra) > 0 {
+			fmt.Printf("pid %s extra env: %s\n", pid, strings.Join(extra, ", "))
+			count++
+		}
+		if count >= 20 {
+			break
+		}
+	}
+
+	sec("Process security contexts")
+	for _, e := range entries {
+		pid := e.Name()
+		if _, err := strconv.Atoi(pid); err != nil {
+			continue
+		}
+		if b := lpRead(filepath.Join("/proc", pid, "attr/current")); b != "" && b != "unconfined" {
+			fmt.Printf("pid %s SELinux: %s\n", pid, b)
+		}
+		if b := lpRead(filepath.Join("/proc", pid, "attr/apparmor/current")); b != "" && b != "unconfined" {
+			fmt.Printf("pid %s AppArmor: %s\n", pid, b)
+		}
+	}
+
+	sec("Cron jobs")
+	for _, f := range lpCronFiles() {
+		if b, err := os.ReadFile(f); err == nil {
+			fmt.Printf("%s:\n%s\n", f, b)
+		}
+	}
+	fmt.Println(lpRun("crontab", "-l"))
+
+	sec("Systemd timers")
+	fmt.Println(lpRun("systemctl", "list-timers", "--all"))
+
+	sec("Services")
+	fmt.Println(lpRun("systemctl", "list-units", "--type=service", "--all"))
+
+	sec("Sockets")
+	for _, p := range lpFind("/run", func(p string, fi os.FileInfo) bool {
+		return fi.Mode()&os.ModeSocket != 0
+	}) {
+		fmt.Println(p)
+	}
+	for _, p := range lpFind("/tmp", func(p string, fi os.FileInfo) bool {
+		return fi.Mode()&os.ModeSocket != 0
+	}) {
+		fmt.Println(p)
+	}
+}
