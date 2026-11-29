@@ -11,6 +11,7 @@
 [![MIT](https://img.shields.io/badge/MIT-a7c080?style=for-the-badge)](LICENSE)
 [![Binary](https://img.shields.io/badge/binary-1%20file-db7f3f?style=for-the-badge)](https://github.com/ex6p/e.bat)
 [![Web](https://img.shields.io/badge/web%20UI-builtin-83c092?style=for-the-badge)](https://github.com/ex6p/e.bat)
+[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-a7c080?style=for-the-badge=github&logoColor=white)](https://ex6p.github.io/e.bat/)
 
 <br>
 
