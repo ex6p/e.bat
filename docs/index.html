@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>e.bat — CTF / red-team shell</title>
+<meta name="description" content="One static Go binary. A complete CTF / red-team shell with a real PTY, native tools, sessions, modules and a web UI.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <span class="mark">e.bat</span>
+      <span class="brand-sub">CTF / red-team shell</span>
+    </a>
+    <nav class="nav" id="nav">
+      <a href="#features">Features</a>
+      <a href="#tools">Tools</a>
+      <a href="#examples">Examples</a>
+      <a href="#sessions">Sessions</a>
+      <a href="#modules">Modules</a>
+      <a href="#web">Web UI</a>
+      <a href="#install">Install</a>
+      <a href="#license">License</a>
+    </nav>
+    <div class="top-actions">
+      <a class="btn ghost" href="https://github.com/ex6p/e.bat" target="_blank" rel="noopener">GitHub</a>
+      <a class="btn" href="#install">Install</a>
+      <button class="burger" id="burger" aria-label="menu">≡</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero wrap">
+    <img class="banner" src="assets/banner.svg" alt="e.bat banner">
+    <div class="badges">
+      <img src="https://img.shields.io/badge/Go-1.21%2B-00ADD8?style=for-the-badge&logo=go&logoColor=white" alt="Go">
+      <img src="https://img.shields.io/badge/Linux-PTY-2f9e44?style=for-the-badge&logo=linux&logoColor=white" alt="Linux">
+      <img src="https://img.shields.io/badge/MIT-a7c080?style=for-the-badge" alt="MIT">
+      <img src="https://img.shields.io/badge/binary-1%20file-db7f3f?style=for-the-badge" alt="binary">
+      <img src="https://img.shields.io/badge/web%20UI-builtin-83c092?style=for-the-badge" alt="web">
+    </div>
+    <h1>One static Go binary.<br><span class="acc">A complete CTF / red-team shell.</span></h1>
+    <p class="lead"><b>e.cat</b> gives you a real TTY — not a pipe. Job control, <code>Ctrl+C</code>, <code>Ctrl+Z</code>, <code>fg</code>, <code>vi</code>, <code>top</code>, <code>su</code>, <code>sudo -i</code>.</p>
+    <div class="cta">
+      <a class="btn big" href="#install">Install now</a>
+      <a class="btn big ghost" href="#examples">See examples</a>
+    </div>
+    <div class="stats">
+      <div><b>1</b><span>binary</span></div>
+      <div><b>0</b><span>runtime deps</span></div>
+      <div><b>9</b><span>sessions</span></div>
+      <div><b>8</b><span>native tools</span></div>
+    </div>
+  </section>
+
+  <section class="wrap section" id="features">
+    <h2>Why e.bat</h2>
+    <div class="grid">
+      <article class="card"><h3>Single binary</h3><p>No Python, no runtime packages, no dependency hell. One static file for any Linux box.</p></article>
+      <article class="card"><h3>Real PTY</h3><p>Background shells keep their TTY. Detach, reattach, keep <code>vi</code>, <code>top</code>, <code>su</code> alive.</p></article>
+      <article class="card"><h3>Isolated sessions</h3><p><code>s1..s9</code> with separate vars, module, cwd, history and jobs.</p></article>
+      <article class="card"><h3>Metasploit-style modules</h3><p><code>use</code>, <code>options</code>, <code>run</code>, <code>back</code>, <code>search</code>, <code>show payloads</code>.</p></article>
+      <article class="card"><h3>Native tools</h3><p><code>e.cat</code>, <code>e.map</code>, <code>e.ping</code>, <code>e.pspy</code>, <code>e.lse</code>, <code>e.gofuzzy</code>, <code>e.wget</code>, <code>e.ford</code>.</p></article>
+      <article class="card"><h3>Web UI</h3><p>Same engine in the browser. Rectangular, colored, keyboard-friendly.</p></article>
+    </div>
+  </section>
+
+  <section class="wrap section" id="tools">
+    <h2>Native tools</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Command</th><th>Replaces</th><th>Highlights</th></tr></thead>
+        <tbody>
+          <tr><td><code>e.cat</code> / <code>catch</code></td><td>nc / ncat</td><td>TCP/UDP, <code>-lvnp</code>, <code>-z</code>, <code>-e/-c</code>, <code>-L</code>, <code>--broker</code>, <code>--tty</code>, unix sockets, <b>real PTY</b></td></tr>
+          <tr><td><code>e.map</code> / <code>emap</code></td><td>nmap</td><td>connect/UDP, <code>-sV</code> probes, CIDR/ranges, <code>--top-ports</code>, <code>-oN/-oX</code></td></tr>
+          <tr><td><code>e.ping</code> / <code>eping</code></td><td>ping</td><td>raw ICMP + TCP fallback</td></tr>
+          <tr><td><code>e.pspy</code> / <code>pspy</code></td><td>pspy</td><td><code>/proc</code> snooping, 1 ms default, Ctrl+C stop</td></tr>
+          <tr><td><code>e.lse</code> / <code>lse</code></td><td>lse.sh</td><td>Linux Smart Enumeration, 12 sections</td></tr>
+          <tr><td><code>e.gofuzzy</code> / <code>gofuzzy</code></td><td>gofuzzy</td><td><code>FUZZ</code> anywhere, raw HTTP <code>-request</code>, <code>-ac</code></td></tr>
+          <tr><td><code>e.wget</code> / <code>wget</code></td><td>wget</td><td><code>-O -P -i -c -q -U -T -t --spider -r -l</code></td></tr>
+          <tr><td><code>e.ford</code> / <code>eford</code></td><td>chisel / socat</td><td>TCP/UDP forward, SOCKS5 <code>-D</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="wrap section" id="examples">
+    <h2>Examples</h2>
+    <div class="terminal">
+      <div class="term-bar"><span></span><span></span><span></span><em>e.bat — reverse shell with a full TTY</em></div>
+      <pre><span class="g">e.bat$ </span>catch 4444
+<span class="g">e.bat$ </span>sh1
+<span class="dim">[*] attached sh1 (Ctrl+G detach)</span>
+
+<span class="c">www-data@osboxes:/home/www-data$ </span>id
+uid=33(www-data) gid=33(www-data) groups=33(www-data)
+<span class="c">www-data@osboxes:/home/www-data$ </span>sudo -l
+User www-data may run the following commands:
+    <span class="y">(root) NOPASSWD: /usr/bin/find</span>
+<span class="c">www-data@osboxes:/home/www-data$ </span>sudo find . -exec /bin/sh -p \;
+<span class="r"># </span>id
+uid=0(root) gid=0(root) groups=0(root)</pre>
+    </div>
+
+    <div class="grid two">
+      <div class="terminal">
+        <div class="term-bar"><span></span><span></span><span></span><em>e.map -sV</em></div>
+        <pre><span class="g">e.bat$ </span>e.map -sV --top-ports 100 10.10.10.5
+PORT     STATE SERVICE VERSION
+22/tcp   open  ssh     OpenSSH 8.2p1
+80/tcp   open  http    Apache httpd 2.4.49
+3306/tcp open  mysql   MySQL 5.7.32</pre>
+      </div>
+      <div class="terminal">
+        <div class="term-bar"><span></span><span></span><span></span><em>e.pspy</em></div>
+        <pre><span class="g">e.bat$ </span>e.pspy
+=== e.pspy (interval 1ms) ===
+[19:31:02.114]   29322 root /usr/sbin/cron -f
+[19:31:02.118]   29401 root /bin/sh -c /opt/backup.sh
+[19:31:02.140]   29402 root /usr/bin/tar czf /root/backup.tar.gz /var/www</pre>
+      </div>
+    </div>
+
+    <div class="grid two">
+      <div class="terminal">
+        <div class="term-bar"><span></span><span></span><span></span><em>e.lse</em></div>
+        <pre><span class="g">e.bat$ </span>e.lse -l 1 -s fst,sud
+=== (fst) file system ===
+<span class="r">[!]</span> fst020 Uncommon setuid binaries yes!
+/mnt/nfs/bash
+/usr/bin/ksu
+<span class="r">[!]</span> sud010 Can we list sudo commands without a password? yes!</pre>
+      </div>
+      <div class="terminal">
+        <div class="term-bar"><span></span><span></span><span></span><em>e.gofuzzy</em></div>
+        <pre><span class="g">e.bat$ </span>e.gofuzzy -request req.txt -w common.txt -ac
+[19:35:10] admin        [200]
+[19:35:11] login        [200]
+[19:35:12] backup       [403]</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap section" id="sessions">
+    <h2>Sessions</h2>
+    <div class="terminal">
+      <div class="term-bar"><span></span><span></span><span></span><em>isolated workspaces</em></div>
+      <pre><span class="g">e.bat$ </span>session new s1
+<span class="g">e.bat[s1]$ </span>set target 10.10.10.5
+<span class="g">e.bat[s1]$ </span>use gobuster
+<span class="g">e.bat[s1](gobuster)$ </span>run</pre>
+    </div>
+    <p>Each session is an isolated workspace: own variables, module, cwd, history and background jobs.</p>
+  </section>
+
+  <section class="wrap section" id="modules">
+    <h2>Modules</h2>
+    <div class="terminal">
+      <div class="term-bar"><span></span><span></span><span></span><em>Metasploit-style flow</em></div>
+      <pre><span class="g">e.bat$ </span>search privilege
+<span class="g">e.bat$ </span>use unix/privesc
+<span class="g">e.bat$ </span>options
+<span class="g">e.bat$ </span>run
+<span class="g">e.bat$ </span>back</pre>
+    </div>
+  </section>
+
+  <section class="wrap section" id="web">
+    <h2>Web UI</h2>
+    <div class="terminal">
+      <div class="term-bar"><span></span><span></span><span></span><em>browser dashboard</em></div>
+      <pre><span class="g">$ </span>./e.bat --web --web-port 8080</pre>
+    </div>
+    <p>Rectangular, high-contrast Everforest theme with colored buttons. Tabs: <b>Console · Modules · Sessions · Jobs · Vars · Files · Docs · RevShell</b>.</p>
+  </section>
+
+  <section class="wrap section" id="install">
+    <h2>Install</h2>
+    <div class="terminal">
+      <div class="term-bar"><span></span><span></span><span></span><em>install</em></div>
+      <pre><span class="g">$ </span>curl -fsSL https://raw.githubusercontent.com/ex6p/e.bat/main/install.sh | sh
+<span class="g">$ </span>e.bat</pre>
+    </div>
+    <div class="grid two">
+      <div class="card"><h3>Options</h3><p><code>--no-deps</code> skip dependencies<br><code>--build</code> force source build<br><code>--dest &lt;dir&gt;</code> install destination<br><code>--uninstall</code> remove e.bat</p></div>
+      <div class="card"><h3>Build</h3><p><code>go build -o e.bat .</code><br>Requires Go 1.21+ and Linux for PTY features.</p></div>
+    </div>
+  </section>
+
+  <section class="wrap section" id="license">
+    <h2>License</h2>
+    <p>MIT — see <a href="https://github.com/ex6p/e.bat/blob/main/LICENSE" target="_blank" rel="noopener">LICENSE</a>.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-brand">e.bat</div>
+    <p>One static Go binary. A complete CTF / red-team shell.</p>
+    <p><a href="https://github.com/ex6p/e.bat" target="_blank" rel="noopener">github.com/ex6p/e.bat</a> · MIT</p>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
