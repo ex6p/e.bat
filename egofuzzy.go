@@ -12,6 +12,7 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -38,6 +39,18 @@ type gofuzzyOpts struct {
 	hideLength  map[int]bool
 	hideWords   map[int]bool
 	hideHeader  map[int]bool
+	matchCodes  map[int]bool
+	matchSize   int
+	matchWords  int
+	matchLines  int
+	matchRe     string
+	filterSize  int
+	filterWords int
+	filterLines int
+	filterRe    string
+	autoCal     bool
+	rate        int
+	replay      string
 	exts        []string
 	header      string
 	ua          string
@@ -51,6 +64,7 @@ type gofuzzyOpts struct {
 	follow      bool
 	progress    bool
 	show404     bool
+	silent      bool
 }
 
 type gfRequest struct {
@@ -70,6 +84,7 @@ type gfResult struct {
 	NumLines      int
 	HeaderSize    int
 	Payload       string
+	Body          string `json:"-"`
 }
 
 func gofuzzyUsage() {
@@ -86,6 +101,11 @@ flags:
   -x <ext,...>     extensions (.php,.bak)
   -hc <codes>      hide codes (404 default)
   -hl <lines> -hh <chars> -hw <words> -hr <headerlen>
+  -mc <codes> -ms <size> -mw <words> -ml <lines> -mr <regex>  (match)
+  -fs <size> -fw <words> -fl <lines> -fr <regex>              (filter)
+  -ac              auto-calibrate (filter baseline)
+  -rate <n>        requests/sec (0 = unlimited)
+  -replay-proxy <url>
   -t <threads>     concurrency (default 8)
   -to <ms>         timeout ms (default 10000)
   -s <ms>          sleep per request
@@ -93,6 +113,7 @@ flags:
   -404             show 404
   -o <file> -of txt|csv|json
   -p               progress
+  -q               quiet (no header)
   -request <file>  fuzz FUZZ inside a raw HTTP request file (overrides -u/-m/-d/-H)`)
 }
 
@@ -134,6 +155,32 @@ func cmdEGofuzzy(args []string) {
 			o.hideWords = parseIntSet(next())
 		case a == "-hr":
 			o.hideHeader = parseIntSet(next())
+		case a == "-mc":
+			o.matchCodes = parseIntSet(next())
+		case a == "-ms":
+			o.matchSize, _ = strconv.Atoi(next())
+		case a == "-mw":
+			o.matchWords, _ = strconv.Atoi(next())
+		case a == "-ml":
+			o.matchLines, _ = strconv.Atoi(next())
+		case a == "-mr":
+			o.matchRe = next()
+		case a == "-fs":
+			o.filterSize, _ = strconv.Atoi(next())
+		case a == "-fw":
+			o.filterWords, _ = strconv.Atoi(next())
+		case a == "-fl":
+			o.filterLines, _ = strconv.Atoi(next())
+		case a == "-fr":
+			o.filterRe = next()
+		case a == "-ac":
+			o.autoCal = true
+		case a == "-rate":
+			o.rate, _ = strconv.Atoi(next())
+		case a == "-replay-proxy":
+			o.replay = next()
+		case a == "-q":
+			o.silent = true
 		case a == "-t":
 			o.threads, _ = strconv.Atoi(next())
 		case a == "-to":
@@ -222,6 +269,41 @@ func cmdEGofuzzy(args []string) {
 
 	header := splitGofuzzyHeaders(o.header)
 
+	var matchRe, filterRe *regexp.Regexp
+	if o.matchRe != "" {
+		matchRe, _ = regexp.Compile(o.matchRe)
+	}
+	if o.filterRe != "" {
+		filterRe, _ = regexp.Compile(o.filterRe)
+	}
+
+	baseStr := ""
+	if base != nil {
+		baseStr = strings.TrimSuffix(base.String(), "/")
+	}
+
+	// auto-calibration: baseline request, filter its size/words/lines
+	if o.autoCal && !o.silent {
+		cal := &gfRequest{method: o.method, url: baseStr, header: header, data: o.data, ext: "", payload: "eBatCal" + strconv.FormatInt(time.Now().UnixNano()%100000, 10)}
+		var r *gfResult
+		if o.rawReq != nil {
+			r, _ = invokeRawGofuzzy(client, o, cal.payload)
+		} else if baseStr != "" {
+			r, _ = invokeGofuzzy(client, o, cal, false)
+		}
+		if r != nil {
+			o.filterSize, o.filterWords, o.filterLines = r.ContentLength, r.NumWords, r.NumLines
+			fmt.Printf("%sauto-calibrate: size=%d words=%d lines=%d (filtered)%s\n", cDim, r.ContentLength, r.NumWords, r.NumLines, cReset)
+		}
+	}
+
+	var rateLimiter <-chan time.Time
+	if o.rate > 0 {
+		t := time.NewTicker(time.Second / time.Duration(o.rate))
+		defer t.Stop()
+		rateLimiter = t.C
+	}
+
 	// producer
 	queue := make(chan *gfRequest, o.threads*o.threads)
 	var wg sync.WaitGroup
@@ -236,10 +318,6 @@ func cmdEGofuzzy(args []string) {
 	}
 	go func() {
 		sc := bufio.NewScanner(fh)
-		baseStr := ""
-		if base != nil {
-			baseStr = strings.TrimSuffix(base.String(), "/")
-		}
 		for sc.Scan() {
 			for _, ext := range o.exts {
 				queue <- &gfRequest{method: o.method, url: baseStr, header: header, data: o.data, ext: ext, payload: sc.Text()}
@@ -249,15 +327,17 @@ func cmdEGofuzzy(args []string) {
 		close(queue)
 	}()
 
-	// progress
-	if o.progress {
-		go func() {
-			t := time.NewTicker(75 * time.Millisecond)
-			defer t.Stop()
-			for range t.C {
-				fmt.Fprintf(os.Stderr, "\r%sdone=%d matched=%d%s", cDim, atomic.LoadInt64(&done), atomic.LoadInt64(&matched), cReset)
-			}
-		}()
+	// progress (only on a terminal)
+	if o.progress && !o.silent {
+		if fi, err := os.Stdout.Stat(); err == nil && fi.Mode()&os.ModeCharDevice != 0 {
+			go func() {
+				t := time.NewTicker(75 * time.Millisecond)
+				defer t.Stop()
+				for range t.C {
+					fmt.Fprintf(os.Stderr, "\r%sdone=%d matched=%d%s", cDim, atomic.LoadInt64(&done), atomic.LoadInt64(&matched), cReset)
+				}
+			}()
+		}
 	}
 
 	for i := 0; i < o.threads; i++ {
@@ -265,6 +345,9 @@ func cmdEGofuzzy(args []string) {
 		go func() {
 			defer wg.Done()
 			for r := range queue {
+				if rateLimiter != nil {
+					<-rateLimiter
+				}
 				var res *gfResult
 				var err error
 				if o.rawReq != nil {
@@ -279,14 +362,14 @@ func cmdEGofuzzy(args []string) {
 					}
 					continue
 				}
-				if !gofuzzyFilter(o, res) {
+				if !gofuzzyFilter(o, res, matchRe, filterRe) {
 					continue
 				}
 				atomic.AddInt64(&matched, 1)
 				mu.Lock()
 				results = append(results, *res)
 				mu.Unlock()
-				printGofuzzyResult(res)
+				printGofuzzyResult(res, o.silent)
 				if o.sleep > 0 {
 					time.Sleep(time.Duration(o.sleep) * time.Millisecond)
 				}
@@ -294,8 +377,13 @@ func cmdEGofuzzy(args []string) {
 		}()
 	}
 
+	if !o.silent {
+		fmt.Printf("%s%-8s %-8s %-8s %-8s %-6s %s%s\n", cDim, "CHARS", "WORDS", "LINES", "HEADER", "CODE", "PAYLOAD", cReset)
+	}
+
 	wg.Wait()
 	fmt.Fprintln(os.Stderr)
+	fmt.Printf("%sdone: %d matched / %d requests%s\n", cDim, atomic.LoadInt64(&matched), atomic.LoadInt64(&done), cReset)
 	writeGofuzzyOutput(o, results)
 }
 
@@ -371,6 +459,7 @@ func invokeGofuzzy(client *http.Client, o gofuzzyOpts, r *gfRequest, fuzzPresent
 		HeaderSize:    gofuzzyHeaderSize(resp.Header),
 		StatusCode:    resp.StatusCode,
 		Payload:       r.payload,
+		Body:          string(b),
 	}, nil
 }
 
@@ -447,6 +536,7 @@ func invokeRawGofuzzy(client *http.Client, o gofuzzyOpts, payload string) (*gfRe
 		HeaderSize:    gofuzzyHeaderSize(resp.Header),
 		StatusCode:    resp.StatusCode,
 		Payload:       payload,
+		Body:          string(data),
 	}, nil
 }
 
@@ -458,16 +548,57 @@ func gofuzzyHeaderSize(h http.Header) int {
 	return n
 }
 
-func gofuzzyFilter(o gofuzzyOpts, r *gfResult) bool {
-	return !o.hideCodes[r.StatusCode] &&
-		!o.hideLength[r.ContentLength] &&
-		!o.hideWords[r.NumWords] &&
-		!o.hideLines[r.NumLines] &&
-		!o.hideHeader[r.HeaderSize]
+func gofuzzyFilter(o gofuzzyOpts, r *gfResult, matchRe, filterRe *regexp.Regexp) bool {
+	if o.hideCodes[r.StatusCode] ||
+		o.hideLength[r.ContentLength] ||
+		o.hideWords[r.NumWords] ||
+		o.hideLines[r.NumLines] ||
+		o.hideHeader[r.HeaderSize] {
+		return false
+	}
+	if o.filterSize > 0 && r.ContentLength == o.filterSize {
+		return false
+	}
+	if o.filterWords > 0 && r.NumWords == o.filterWords {
+		return false
+	}
+	if o.filterLines > 0 && r.NumLines == o.filterLines {
+		return false
+	}
+	if filterRe != nil && filterRe.MatchString(r.Body) {
+		return false
+	}
+	if len(o.matchCodes) > 0 && !o.matchCodes[r.StatusCode] {
+		return false
+	}
+	if o.matchSize > 0 && r.ContentLength != o.matchSize {
+		return false
+	}
+	if o.matchWords > 0 && r.NumWords != o.matchWords {
+		return false
+	}
+	if o.matchLines > 0 && r.NumLines != o.matchLines {
+		return false
+	}
+	if matchRe != nil && !matchRe.MatchString(r.Body) {
+		return false
+	}
+	return true
 }
 
-func printGofuzzyResult(r *gfResult) {
-	fmt.Printf("%-8d %-8d %-8d %-8d %-8d %s\n", r.ContentLength, r.NumWords, r.NumLines, r.HeaderSize, r.StatusCode, r.Payload)
+func printGofuzzyResult(r *gfResult, silent bool) {
+	color := ""
+	switch {
+	case r.StatusCode >= 200 && r.StatusCode < 300:
+		color = cGreen
+	case r.StatusCode >= 300 && r.StatusCode < 400:
+		color = cCyan
+	case r.StatusCode >= 400 && r.StatusCode < 500:
+		color = cYellow
+	case r.StatusCode >= 500:
+		color = cRed
+	}
+	fmt.Printf("%-8d %-8d %-8d %-8d %s%-6d%s %s\n", r.ContentLength, r.NumWords, r.NumLines, r.HeaderSize, color, r.StatusCode, cReset, r.Payload)
 }
 
 func writeGofuzzyOutput(o gofuzzyOpts, results []gfResult) {
