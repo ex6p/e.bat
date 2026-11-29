@@ -1,0 +1,254 @@
+package main
+
+import (
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"syscall"
+)
+
+// e.linpeas — fast local privilege-escalation audit (stdlib only).
+// SUID/SGID + GTFOBins, sensitive file permissions, listening ports,
+// environment secrets and secret-bearing files.
+
+var gtfoBins = map[string]bool{
+	"busybox": true, "cat": true, "cc": true, "chroot": true, "cp": true,
+	"cpio": true, "curl": true, "dash": true, "dd": true, "dmesg": true,
+	"docker": true, "dpkg": true, "env": true, "expect": true, "find": true,
+	"flock": true, "ftp": true, "gcc": true, "gem": true, "gdb": true,
+	"gunzip": true, "gzip": true, "head": true, "hexdump": true, "ionice": true,
+	"ip": true, "journalctl": true, "ld": true, "less": true, "lua": true,
+	"make": true, "mawk": true, "more": true, "mount": true, "mv": true,
+	"nano": true, "nc": true, "ncat": true, "nice": true, "nl": true,
+	"node": true, "nohup": true, "npm": true, "nsenter": true, "od": true,
+	"openssl": true, "perl": true, "php": true, "pickle": true, "pip": true,
+	"pip3": true, "podman": true, "pkexec": true, "python": true, "python3": true,
+	"readelf": true, "restic": true, "rpm": true, "rsync": true, "ruby": true,
+	"runuser": true, "scp": true, "sed": true, "sh": true, "ssh": true,
+	"stdbuf": true, "strace": true, "su": true, "sudo": true, "tar": true,
+	"taskset": true, "tclsh": true, "tee": true, "telnet": true, "timeout": true,
+	"tmux": true, "unshare": true, "unzip": true, "vi": true, "vim": true,
+	"wget": true, "wish": true, "xxd": true, "zip": true,
+}
+
+type linpeasFinding struct {
+	critical bool
+	text     string
+}
+
+func linpeasUsage() {
+	fmt.Println(`e.linpeas — fast local privesc audit
+
+  e.linpeas [path ...]     audit (default: /usr /bin /sbin /opt /home /var/www /srv /etc)
+  ./e.bat --linpeas        run at startup and exit`)
+}
+
+func cmdLinpeas(args []string) {
+	var out []linpeasFinding
+	add := func(critical bool, format string, a ...any) {
+		out = append(out, linpeasFinding{critical, fmt.Sprintf(format, a...)})
+	}
+
+	roots := args
+	if len(roots) == 0 {
+		roots = []string{"/usr", "/bin", "/sbin", "/lib", "/opt", "/snap", "/home", "/root", "/var/www", "/srv", "/etc"}
+	}
+
+	// SUID/SGID
+	suid, sgid := findSuidSgid(roots)
+	for _, p := range suid {
+		base := filepath.Base(p)
+		if gtfoBins[base] {
+			add(true, "SUID GTFOBins: %s (%s)", p, base)
+		} else {
+			add(false, "SUID: %s", p)
+		}
+	}
+	for _, p := range sgid {
+		add(false, "SGID: %s", p)
+	}
+
+	// sensitive files
+	for _, f := range []string{"/etc/shadow", "/etc/passwd", "/etc/sudoers", "/etc/gshadow", "/root/.ssh/id_rsa"} {
+		if st, err := os.Stat(f); err == nil {
+			r := readable(f)
+			w := writable(f)
+			if r || w {
+				add(r || w, "%s readable=%v writable=%v mode=%v", f, r, w, st.Mode().Perm())
+			}
+		}
+	}
+
+	// listening ports
+	for _, l := range listenPorts() {
+		add(false, "LISTEN %s", l)
+	}
+
+	// environment
+	for _, e := range os.Environ() {
+		k := e
+		if i := strings.IndexByte(e, '='); i >= 0 {
+			k = e[:i]
+		}
+		up := strings.ToUpper(k)
+		if strings.Contains(up, "TOKEN") || strings.Contains(up, "SECRET") ||
+			strings.Contains(up, "PASS") || strings.Contains(up, "APIKEY") {
+			add(true, "ENV %s", e)
+		}
+	}
+
+	// secret files
+	for _, f := range findSecretFiles(roots) {
+		add(true, "SECRET FILE: %s", f)
+	}
+
+	sort.SliceStable(out, func(i, j int) bool { return out[i].critical && !out[j].critical })
+	fmt.Printf("%s=== e.linpeas ===%s\n", cBold+cGreen, cReset)
+	for _, f := range out {
+		if f.critical {
+			fmt.Printf("%s[!] %s%s\n", cRed, f.text, cReset)
+		} else {
+			fmt.Printf("    %s\n", f.text)
+		}
+	}
+	fmt.Printf("%s%d finding(s), %d critical%s\n", cDim, len(out), countCritical(out), cReset)
+}
+
+func countCritical(f []linpeasFinding) int {
+	n := 0
+	for _, x := range f {
+		if x.critical {
+			n++
+		}
+	}
+	return n
+}
+
+func readable(p string) bool {
+	f, err := os.Open(p)
+	if err != nil {
+		return false
+	}
+	f.Close()
+	return true
+}
+
+func writable(p string) bool {
+	return syscall.Access(p, 2) == nil
+}
+
+func findSuidSgid(roots []string) (suid, sgid []string) {
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, 64)
+	for _, root := range roots {
+		if _, err := os.Stat(root); err != nil {
+			continue
+		}
+		wg.Add(1)
+		go func(root string) {
+			defer wg.Done()
+			filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+				if err != nil {
+					return nil
+				}
+				if d.IsDir() {
+					sem <- struct{}{}
+					walkSuidDir(path, &mu, &suid, &sgid)
+					<-sem
+					return fs.SkipDir
+				}
+				return nil
+			})
+		}(root)
+	}
+	wg.Wait()
+	return
+}
+
+func walkSuidDir(dir string, mu *sync.Mutex, suid, sgid *[]string) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	for _, e := range entries {
+		p := filepath.Join(dir, e.Name())
+		if e.IsDir() {
+			continue
+		}
+		st, err := os.Lstat(p)
+		if err != nil {
+			continue
+		}
+		m := st.Mode()
+		mu.Lock()
+		if m&os.ModeSetuid != 0 {
+			*suid = append(*suid, p)
+		}
+		if m&os.ModeSetgid != 0 {
+			*sgid = append(*sgid, p)
+		}
+		mu.Unlock()
+	}
+}
+
+func listenPorts() []string {
+	var out []string
+	for _, f := range []string{"/proc/net/tcp", "/proc/net/tcp6"} {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			continue
+		}
+		lines := strings.Split(string(b), "\n")
+		for _, l := range lines[1:] {
+			fs := strings.Fields(l)
+			if len(fs) < 4 || fs[3] != "0A" {
+				continue
+			}
+			addr := fs[1]
+			i := strings.LastIndexByte(addr, ':')
+			if i < 0 {
+				continue
+			}
+			port, err := strconv.ParseInt(addr[i+1:], 16, 32)
+			if err != nil {
+				continue
+			}
+			out = append(out, fmt.Sprintf("%s:%d", addr[:i], port))
+		}
+	}
+	return out
+}
+
+var secretNames = map[string]bool{
+	".env": true, "id_rsa": true, "id_ed25519": true, ".bash_history": true,
+	".zsh_history": true, ".netrc": true, ".git-credentials": true,
+	".npmrc": true, ".pypirc": true, ".dockercfg": true, "config.json": true,
+	"wp-config.php": true, "config.php": true, "settings.py": true,
+}
+
+func findSecretFiles(roots []string) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, root := range roots {
+		filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return nil
+			}
+			name := d.Name()
+			if secretNames[name] || strings.HasSuffix(name, "_rsa") {
+				if !seen[path] {
+					seen[path] = true
+					out = append(out, path)
+				}
+			}
+			return nil
+		})
+	}
+	return out
+}
