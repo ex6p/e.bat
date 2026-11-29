@@ -20,13 +20,13 @@ func pspyUsage() {
   e.pspy [-i ms] [-c count] [-d seconds]
   ./e.bat --pspy
 
-  -i  poll interval in milliseconds (default 100)
+  -i  poll interval in milliseconds (default 10)
   -c  stop after N new processes (0 = unlimited)
   -d  stop after duration (0 = unlimited)`)
 }
 
 func cmdPspy(args []string) {
-	interval := 100 * time.Millisecond
+	interval := 10 * time.Millisecond
 	count := 0
 	dur := 0
 	for i := 0; i < len(args); i++ {
