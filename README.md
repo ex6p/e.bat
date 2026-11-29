@@ -2,7 +2,6 @@
 
 <img src="logo.png" width="180" alt="e.bat">
 
-# e.bat
 
 **One static Go binary. A full CTF / red-team shell.**
 
