@@ -67,6 +67,7 @@ type gofuzzyOpts struct {
 	calWordMax  int
 	calLineMin  int
 	calLineMax  int
+	calStatus   int
 	rate        int
 	replay      string
 	exts        []string
@@ -354,6 +355,16 @@ func cmdEGofuzzy(args []string) {
 			o.calSizeMin, o.calSizeMax = minInt(sizes), maxInt(sizes)
 			o.calWordMin, o.calWordMax = minInt(words), maxInt(words)
 			o.calLineMin, o.calLineMax = minInt(lines), maxInt(lines)
+			o.calStatus = 0
+			if o.rawReq != nil {
+				if r, _ := invokeRawGofuzzy(client, o, "eBatCal0"); r != nil {
+					o.calStatus = r.StatusCode
+				}
+			} else if baseStr != "" {
+				if r, _ := invokeGofuzzy(client, o, &gfRequest{method: o.method, url: baseStr, header: header, data: o.data, ext: "", payload: "eBatCal0"}, false); r != nil {
+					o.calStatus = r.StatusCode
+				}
+			}
 			if !o.silent {
 				fmt.Printf("%sauto-calibrate: size=%d..%d words=%d..%d lines=%d..%d (filtered)%s\n", cDim,
 					o.calSizeMin, o.calSizeMax, o.calWordMin, o.calWordMax, o.calLineMin, o.calLineMax, cReset)
@@ -407,6 +418,8 @@ func cmdEGofuzzy(args []string) {
 					select {
 					case <-progStop:
 						return
+					case <-o.ctx.Done():
+						return
 					case <-t.C:
 						fmt.Fprintf(os.Stderr, "\r%sdone=%d matched=%d%s", cDim, atomic.LoadInt64(&done), atomic.LoadInt64(&matched), cReset)
 					}
@@ -454,6 +467,9 @@ func cmdEGofuzzy(args []string) {
 				mu.Lock()
 				results = append(results, *res)
 				mu.Unlock()
+				if o.progress && progressActive() {
+					fmt.Print("\r\033[K")
+				}
 				printGofuzzyResult(res, o.silent)
 				if o.sleep > 0 {
 					time.Sleep(time.Duration(o.sleep) * time.Millisecond)
@@ -646,9 +662,8 @@ func gofuzzyFilter(o gofuzzyOpts, r *gfResult, matchRe, filterRe *regexp.Regexp)
 		return false
 	}
 	if o.autoCal {
-		if r.ContentLength >= o.calSizeMin && r.ContentLength <= o.calSizeMax &&
-			r.NumWords >= o.calWordMin && r.NumWords <= o.calWordMax &&
-			r.NumLines >= o.calLineMin && r.NumLines <= o.calLineMax {
+		if r.StatusCode == o.calStatus &&
+			r.ContentLength >= o.calSizeMin && r.ContentLength <= o.calSizeMax {
 			return false
 		}
 	}
@@ -742,4 +757,9 @@ func maxInt(v []int) int {
 		}
 	}
 	return m
+}
+
+func progressActive() bool {
+	fi, err := os.Stdout.Stat()
+	return err == nil && fi.Mode()&os.ModeCharDevice != 0
 }
