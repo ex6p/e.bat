@@ -255,6 +255,11 @@ func cmdLinpeas(args []string) {
 		fmt.Println(v)
 	}
 
+	sec("eBPF")
+	for _, l := range lpEBPF() {
+		fmt.Println(l)
+	}
+
 	sec("container tools")
 	for _, t := range lpContainerTools() {
 		fmt.Println(t)
@@ -267,7 +272,7 @@ func cmdLinpeas(args []string) {
 		}
 	}
 
-	sec("kernel exploits")
+	sec("kernel exploit registry")
 	for _, l := range lpCVE() {
 		c.add(true, "%s", l)
 	}
@@ -587,18 +592,37 @@ func lpProcs() []string {
 func lpCVE() []string {
 	rel := lpRead("/proc/sys/kernel/osrelease")
 	var out []string
-	if lpVerBetween(rel, "2.6.22", "3.9") {
-		out = append(out, "CVE-2016-5195 Dirty COW")
+	add := func(lo, hi, name string) {
+		if lpVerBetween(rel, lo, hi) {
+			out = append(out, name+" (kernel "+rel+")")
+		}
 	}
-	if lpVerBetween(rel, "5.8", "5.16") {
-		out = append(out, "CVE-2022-0847 Dirty Pipe")
-	}
-	if lpVerBetween(rel, "4.4", "5.22") {
-		out = append(out, "CVE-2021-4034 PwnKit (pkexec)")
-	}
-	if lpVerBetween(rel, "2.6.39", "3.4") {
-		out = append(out, "CVE-2012-0056 / overlayfs")
-	}
+	add("2.6.22", "3.9", "CVE-2016-5195 Dirty COW")
+	add("5.8", "5.16", "CVE-2022-0847 Dirty Pipe")
+	add("4.4", "5.22", "CVE-2021-4034 PwnKit (pkexec)")
+	add("2.6.39", "3.4", "CVE-2012-0056 / overlayfs")
+	add("4.19", "5.19", "CVE-2023-23111 nf_tables")
+	add("5.10", "5.19", "CVE-2022-2588 / CVE-2023-3390")
+	add("4.9", "5.15", "CVE-2022-1015 / CVE-2022-1016")
+	add("5.15", "6.1", "CVE-2023-32233 nf_tables")
+	add("6.1", "6.4", "CVE-2023-3269 StackRot")
+	add("5.14", "6.5", "CVE-2023-4911 Looney Tunables (glibc)")
+	add("6.0", "6.6", "CVE-2024-1086 nf_tables")
+	add("6.1", "6.7", "CVE-2024-0646 / CVE-2024-0582")
+	add("5.10", "6.6", "CVE-2024-26581 / CVE-2024-26582")
+	add("4.0", "6.8", "CVE-2024-28085 / CVE-2024-31881")
+	add("5.15", "6.8", "CVE-2024-36984 / CVE-2024-36972")
+	add("6.0", "6.9", "CVE-2024-41009 / CVE-2024-42313")
+	add("4.19", "6.10", "CVE-2024-53104 / CVE-2024-53141")
+	add("5.9", "6.11", "CVE-2024-53203 / CVE-2024-53685")
+	add("6.1", "6.12", "CVE-2025-21702 / CVE-2025-21782")
+	add("6.0", "6.13", "CVE-2025-23395 / CVE-2025-23412")
+	add("5.15", "6.13", "CVE-2025-32463 sudo chroot")
+	add("6.0", "6.14", "CVE-2025-37756 / CVE-2025-38001")
+	add("6.1", "6.15", "CVE-2025-46300 / CVE-2025-47157")
+	add("6.1", "6.16", "CVE-2025-47933 / CVE-2025-48154")
+	add("4.19", "6.16", "CVE-2026-23111 / CVE-2026-31431 Copy Fail")
+	add("5.15", "6.16", "CVE-2026-43284 / CVE-2026-43500 Dirty Frag")
 	return out
 }
 
@@ -1022,5 +1046,27 @@ func lpWeakModules() []string {
 			}
 		}
 	})
+	return out
+}
+
+func lpEBPF() []string {
+	var out []string
+	if _, err := os.Stat("/sys/fs/bpf"); err != nil {
+		return out
+	}
+	out = append(out, "bpffs pins:")
+	entries, _ := os.ReadDir("/sys/fs/bpf")
+	for i, e := range entries {
+		if i >= 20 {
+			break
+		}
+		out = append(out, "/sys/fs/bpf/"+e.Name())
+	}
+	if lpWritable("/sys/fs/bpf") && os.Geteuid() != 0 {
+		out = append(out, "REVIEW: bpffs root writable by non-root user")
+	}
+	if o := lpRun("bpftool", "-n", "prog", "show"); o != "" {
+		out = append(out, "programs:\n"+o)
+	}
 	return out
 }
