@@ -79,10 +79,7 @@ func cmdLinpeas(args []string) {
 
 	lpBasicInfo(c)
 
-	sec("system")
-	fmt.Printf("hostname: %s\n", lpRead("/proc/sys/kernel/hostname"))
-	fmt.Printf("arch: %s\n", lpRun("uname", "-m"))
-	fmt.Printf("distro: %s\n", lpDistro())
+	lpSystemInfo(c)
 
 	sec("users")
 	for _, u := range lpUsers() {
@@ -889,4 +886,141 @@ func lpHomeSearch(home string) string {
 		parts = append([]string{home}, parts...)
 	}
 	return strings.Join(parts, " ")
+}
+
+func lpSystemInfo(c *lpCtx) {
+	sec := func(n string) { fmt.Printf("\n%s--- %s ---%s\n", cBold, n, cReset) }
+
+	sec("Operative system")
+	fmt.Println(lpRead("/proc/version"))
+	fmt.Println(lpRun("lsb_release", "-a"))
+
+	sec("Sudo version")
+	sv := lpRun("sudo", "-V")
+	if sv != "" {
+		fmt.Println(strings.Split(sv, "\n")[0])
+		if lpVerBetween(lpSudoVer(sv), "1.8.8", "1.9.17") {
+			c.add(true, "CVE-2025-32462 candidate (sudo host rule)")
+		}
+		if lpVerBetween(lpSudoVer(sv), "1.9.14", "1.9.17") {
+			c.add(true, "CVE-2025-32463 candidate (sudo chroot)")
+		}
+	}
+
+	sec("PATH")
+	fmt.Println(os.Getenv("PATH"))
+
+	sec("Date & uptime")
+	fmt.Println(lpRun("date"))
+	fmt.Println(lpRun("uptime"))
+
+	sec("CPU info")
+	fmt.Println(lpRun("lscpu"))
+
+	sec("FUSE policy")
+	if b := lpRead("/etc/fuse.conf"); strings.Contains(b, "user_allow_other") {
+		c.add(true, "FUSE user_allow_other enabled")
+	}
+
+	sec("NFS exports")
+	for _, f := range []string{"/etc/exports"} {
+		if b := lpRead(f); b != "" {
+			fmt.Println(f + ":\n" + b)
+			if strings.Contains(b, "no_root_squash") {
+				c.add(true, "NFS no_root_squash in "+f)
+			}
+		}
+	}
+
+	sec("Unmounted file-system?")
+	fmt.Println(lpRead("/etc/fstab"))
+
+	sec("Any sd*/disk* disk in /dev?")
+	fmt.Println(lpRun("sh", "-c", "ls /dev | grep -Ei '^sd|^disk' | head -20"))
+
+	sec("System stats")
+	fmt.Println(lpRun("df", "-h"))
+	fmt.Println(lpRun("free"))
+
+	sec("Environment")
+	for _, e := range os.Environ() {
+		fmt.Println(e)
+	}
+
+	sec("dmesg signature")
+	fmt.Println(lpRun("sh", "-c", "dmesg 2>/dev/null | grep signature"))
+
+	sec("Protections")
+	for _, p := range lpProtections() {
+		fmt.Println(p)
+	}
+
+	sec("Kernel modules")
+	fmt.Println(lpRun("lsmod"))
+	for _, m := range lpWeakModules() {
+		c.add(true, "WEAK MODULE PERM: %s", m)
+	}
+	if lpRead("/proc/sys/kernel/modules_disabled") == "0" {
+		c.add(true, "kernel modules can be loaded")
+	}
+	if lpRead("/proc/sys/kernel/module_sig_enforce") != "1" {
+		c.add(false, "module signature not enforced")
+	}
+}
+
+func lpSudoVer(v string) string {
+	for _, l := range strings.Split(v, "\n") {
+		if strings.HasPrefix(l, "Sudo version") {
+			f := strings.Fields(l)
+			if len(f) >= 3 {
+				return f[2]
+			}
+		}
+	}
+	return ""
+}
+
+func lpProtections() []string {
+	var out []string
+	out = append(out, "AppArmor: "+lpRun("sh", "-c", "aa-status 2>&1 || apparmor_status 2>&1 || ls -d /etc/apparmor* 2>/dev/null"))
+	out = append(out, "AppArmor profile: "+lpRead("/proc/self/attr/current"))
+	out = append(out, "SELinux: "+lpRun("sestatus"))
+	if b := lpRead("/proc/self/status"); strings.Contains(b, "Seccomp:") {
+		for _, l := range strings.Split(b, "\n") {
+			if strings.HasPrefix(l, "Seccomp:") {
+				out = append(out, l)
+			}
+			if strings.HasPrefix(l, "NoNewPrivs:") {
+				out = append(out, l)
+			}
+		}
+	}
+	out = append(out, "User namespace: "+lpBool(lpRead("/proc/self/uid_map") != ""))
+	out = append(out, "ASLR: "+lpRead("/proc/sys/kernel/randomize_va_space"))
+	out = append(out, "lockdown: "+lpRead("/sys/kernel/security/lockdown"))
+	out = append(out, "perf_event_paranoid: "+lpRead("/proc/sys/kernel/perf_event_paranoid"))
+	if _, err := os.Stat("/var/run/reboot-required"); err == nil {
+		out = append(out, "Pending reboot: YES")
+	}
+	out = append(out, "Virtual machine: "+lpRun("systemd-detect-virt"))
+	return out
+}
+
+func lpBool(b bool) string {
+	if b {
+		return "enabled"
+	}
+	return "disabled"
+}
+
+func lpWeakModules() []string {
+	var out []string
+	lpWalk("/lib/modules", func(p string, fi os.FileInfo) {
+		if strings.HasSuffix(p, ".ko") {
+			if st, ok := fi.Sys().(*syscall.Stat_t); ok && st.Uid != 0 {
+				out = append(out, p)
+			}
+		}
+	})
+	return out
 }
