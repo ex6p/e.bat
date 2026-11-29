@@ -111,20 +111,22 @@ func processLine(line string) (exit bool) {
 	return false
 }
 
-const logoArt = "         _           _   __  \n" +
-	"        | |         | |  \\ \\ \n" +
-	"   ___  | |__   __ _| |_(_) |\n" +
-	"  / _ \\ | '_ \\ / _` | __| | |\n" +
-	" |  __/_| |_) | (_| | |_ _| |\n" +
-	"  \\___(_)_.__/ \\__,_|\\__(_) |\n" +
-	"                         /_/ "
+const logoArt = "         _           _   __            __\n" +
+	"        | |         | |  \\ \\          / _)\n" +
+	"   ___  | |__   __ _| |_(_) |    _.--'/\n" +
+	"  / _ \\ | '_ \\ / _` | __| | |   /  /\n" +
+	" |  __/_| |_) | (_| | |_ _| |   \\  \\\n" +
+	"  \\___(_)_.__/ \\__,_|\\__(_) |    '._\\\n" +
+	"                         /_/        / /\n" +
+	"                                   /_/ "
 
 // printLogo prints the built-in logo with a green gradient.
 func printLogo() {
 	lines := strings.Split(logoArt, "\n")
 	shades := []string{
-		"\x1b[38;5;46m", "\x1b[38;5;42m", "\x1b[38;5;40m",
-		"\x1b[38;5;36m", "\x1b[38;5;34m", "\x1b[38;5;32m",
+		"\x1b[38;5;65m", "\x1b[38;5;66m", "\x1b[38;5;67m",
+		"\x1b[38;5;68m", "\x1b[38;5;71m", "\x1b[38;5;72m",
+		"\x1b[38;5;73m", "\x1b[38;5;74m",
 	}
 	for i, l := range lines {
 		fmt.Print(shades[i%len(shades)] + l + "\x1b[0m\n")
