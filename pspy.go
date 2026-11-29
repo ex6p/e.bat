@@ -3,9 +3,12 @@ package main
 import (
 	"fmt"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
+	"syscall"
 	"time"
 )
 
@@ -51,6 +54,21 @@ func cmdPspy(args []string) {
 		}
 	}
 
+	done := make(chan struct{})
+	var once sync.Once
+	stopWatch := pspyWatch(&once, done)
+	defer stopWatch()
+	sig := make(chan os.Signal, 1)
+	signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
+	defer signal.Stop(sig)
+	go func() {
+		select {
+		case <-sig:
+			once.Do(func() { close(done) })
+		case <-done:
+		}
+	}()
+
 	seen := map[string]string{}
 	first := true
 	start := time.Now()
@@ -84,6 +102,11 @@ func cmdPspy(args []string) {
 			}
 		}
 		first = false
+		select {
+		case <-done:
+			return
+		default:
+		}
 		if dur > 0 && time.Since(start) >= time.Duration(dur)*time.Second {
 			return
 		}
@@ -151,4 +174,26 @@ func lookupUser(uid int) (string, error) {
 		}
 	}
 	return strconv.Itoa(uid), nil
+}
+
+func pspyWatch(once *sync.Once, done chan struct{}) func() {
+	syscall.SetNonblock(0, true)
+	go func() {
+		buf := make([]byte, 1)
+		for {
+			n, err := syscall.Read(0, buf)
+			if err == syscall.EAGAIN {
+				time.Sleep(10 * time.Millisecond)
+				continue
+			}
+			if n == 1 && (buf[0] == 3 || buf[0] == 'q') {
+				once.Do(func() { close(done) })
+				return
+			}
+			if err != nil {
+				return
+			}
+		}
+	}()
+	return func() { syscall.SetNonblock(0, false) }
 }
