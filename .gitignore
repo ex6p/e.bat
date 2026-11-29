@@ -1,0 +1,5 @@
+/e.bat
+/dist/
+/recon/
+*.tmp
+*.log
