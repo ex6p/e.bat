@@ -84,10 +84,7 @@ func cmdLinpeas(args []string) {
 
 	lpSystemInfo(c)
 
-	sec("users")
-	for _, u := range lpUsers() {
-		fmt.Println(u)
-	}
+	lpUserInfo(c)
 
 	sec("sudo")
 	if o := lpRun("sudo", "-nS", "-l"); o != "" {
@@ -219,14 +216,6 @@ func cmdLinpeas(args []string) {
 	lpProcInfo(c)
 
 	lpNetworkInfo(c)
-
-	sec("users/pgp")
-	for _, u := range lpPGP() {
-		c.add(false, "PGP: %s", u)
-	}
-	for _, k := range lpSSHKeys() {
-		c.add(true, "SSH KEY: %s", k)
-	}
 
 	sec("interesting files")
 	for _, f := range lpInteresting(roots) {
@@ -1306,5 +1295,39 @@ func lpProcInfo(c *lpCtx) {
 		return fi.Mode()&os.ModeSocket != 0
 	}) {
 		fmt.Println(p)
+	}
+}
+
+func lpUserInfo(c *lpCtx) {
+	sec := func(n string) { fmt.Printf("\n%s--- %s ---%s\n", cBold, n, cReset) }
+	sec("My user")
+	fmt.Println(lpRun("id"))
+	fmt.Println("groups:", lpRun("groups"))
+	sec("Users")
+	fmt.Println(lpRead("/etc/passwd"))
+	sec("Groups")
+	fmt.Println(lpRead("/etc/group"))
+	sec("Mail")
+	fmt.Println(lpRun("ls", "-l", "/var/mail"))
+	sec("PGP keys")
+	for _, k := range lpPGP() {
+		fmt.Println(k)
+	}
+	sec("SSH keys")
+	for _, k := range lpSSHKeys() {
+		fmt.Println(k)
+		c.add(true, "SSH PRIVATE KEY: "+k)
+	}
+	for _, h := range lpHomes() {
+		for _, f := range []string{"authorized_keys", "known_hosts", "config"} {
+			p := filepath.Join(h, ".ssh", f)
+			if b := lpRead(p); b != "" {
+				fmt.Printf("%s:\n%s\n", p, b)
+			}
+		}
+	}
+	sec("History")
+	for _, l := range lpHistory() {
+		fmt.Println(l)
 	}
 }
