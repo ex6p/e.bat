@@ -349,7 +349,7 @@ func cmdEGofuzzy(args []string) {
 				sizes = append(sizes, r.ContentLength)
 				words = append(words, r.NumWords)
 				lines = append(lines, r.NumLines)
-				if i == 0 {
+				if o.calStatus == 0 {
 					o.calStatus = r.StatusCode
 				}
 			}
