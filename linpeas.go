@@ -217,18 +217,9 @@ func cmdLinpeas(args []string) {
 
 	lpNetworkInfo(c)
 
-	sec("interesting files")
-	for _, f := range lpInteresting(roots) {
-		c.add(false, "FILE: %s", f)
-	}
-	for _, f := range lpWorldWritable(roots) {
-		c.add(true, "WORLD-WRITABLE: %s", f)
-	}
+	lpInterestingFiles(c, roots)
 
-	sec("software")
-	for _, v := range lpSoftware() {
-		fmt.Println(v)
-	}
+	lpSoftwareInfo(c)
 
 	sec("eBPF")
 	for _, l := range lpEBPF() {
@@ -1329,5 +1320,51 @@ func lpUserInfo(c *lpCtx) {
 	sec("History")
 	for _, l := range lpHistory() {
 		fmt.Println(l)
+	}
+}
+
+var lpInterestingNames = []string{
+	".env", ".git-credentials", ".netrc", ".npmrc", ".pypirc", ".dockercfg",
+	".htpasswd", "wp-config.php", "config.php", "configuration.php", "database.php",
+	"db.php5", "settings.py", "settings.yaml", "secrets.yml", ".vault-token",
+	"id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "*.pem", "*.key", "*.crt",
+	"*.pgp", "*.ppk", "*.kdbx", "*.sqlite", "*.tfstate", "*.tf", "docker-compose.yml",
+	"my.cnf", "debian.cnf", "pgsql.conf", "httpd.conf", "nginx.conf", "grafana.db",
+	"*.rdg", "RDCMan.settings", "filezilla.xml", "access_tokens.json", "msal_token_cache.json",
+	".mozilla", ".password-store", ".kde", ".config", ".local/share",
+}
+
+func lpInterestingFiles(c *lpCtx, roots []string) {
+	sec := func(n string) { fmt.Printf("\n%s--- %s ---%s\n", cBold, n, cReset) }
+	sec("Interesting files")
+	seen := map[string]bool{}
+	for _, root := range roots {
+		lpWalk(root, func(p string, fi os.FileInfo) {
+			n := fi.Name()
+			for _, pat := range lpInterestingNames {
+				if strings.HasPrefix(pat, "*.") && strings.HasSuffix(n, pat[1:]) || n == pat {
+					if !seen[p] {
+						seen[p] = true
+						fmt.Println(p)
+						if lpSecretNames[n] || strings.HasSuffix(n, "_rsa") {
+							c.add(true, "SECRET FILE: "+p)
+						}
+					}
+					break
+				}
+			}
+		})
+	}
+	sec("World-writable files")
+	for _, f := range lpWorldWritable(roots) {
+		c.add(true, "WORLD-WRITABLE: %s", f)
+	}
+}
+
+func lpSoftwareInfo(c *lpCtx) {
+	sec := func(n string) { fmt.Printf("\n%s--- %s ---%s\n", cBold, n, cReset) }
+	sec("Software versions")
+	for _, v := range lpSoftware() {
+		fmt.Println(v)
 	}
 }
