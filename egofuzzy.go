@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -71,6 +72,10 @@ type gofuzzyOpts struct {
 	calStatus   int
 	calHash     string
 	calTokens   map[string]bool
+	calBody     string
+	seen        map[string]int
+	seenMu      *sync.Mutex
+	cacheDir    string
 	rate        int
 	replay      string
 	exts        []string
@@ -153,6 +158,7 @@ func cmdEGofuzzy(args []string) {
 	}
 	o := gofuzzyOpts{method: "GET", threads: 50, timeout: 10000, progress: true}
 	o.ctx, o.cancel = context.WithCancel(context.Background())
+	o.seenMu = &sync.Mutex{}
 	defer o.cancel()
 	if fi, err := os.Stdin.Stat(); err == nil && fi.Mode()&os.ModeCharDevice != 0 {
 		exec.Command("stty", "isig").Run()
@@ -357,6 +363,7 @@ func cmdEGofuzzy(args []string) {
 				}
 				if o.calHash == "" {
 					o.calHash, o.calTokens = htmlFingerprint(r.Body)
+					o.calBody = r.Body
 				}
 			}
 		}
@@ -369,6 +376,23 @@ func cmdEGofuzzy(args []string) {
 					o.calSizeMin, o.calSizeMax, o.calWordMin, o.calWordMax, o.calLineMin, o.calLineMax, cReset)
 			}
 		}
+	}
+
+	if o.autoCal {
+		home, _ := os.UserHomeDir()
+		host := o.baseHost
+		if host == "" {
+			host = baseStr
+		}
+		host = strings.NewReplacer(":", "_", "/", "_", " ", "_").Replace(host)
+		o.cacheDir = filepath.Join(home, ".e.bat", "gofuzzy", host)
+		os.MkdirAll(o.cacheDir, 0o755)
+		o.seen = loadSeen(o.cacheDir)
+		if o.calHash != "" {
+			os.WriteFile(filepath.Join(o.cacheDir, "baseline.html"), []byte(o.calBody), 0o644)
+			o.seen[o.calHash] = 1
+		}
+		defer saveSeen(o.cacheDir, o.seen)
 	}
 
 	var rateLimiter <-chan time.Time
@@ -661,9 +685,16 @@ func gofuzzyFilter(o gofuzzyOpts, r *gfResult, matchRe, filterRe *regexp.Regexp)
 		return false
 	}
 	if o.autoCal {
-		if o.calHash != "" {
-			h, tok := htmlFingerprint(r.Body)
-			if h == o.calHash || jaccard(tok, o.calTokens) >= 0.85 {
+		h, tok := htmlFingerprint(r.Body)
+		if h == o.calHash || jaccard(tok, o.calTokens) >= 0.85 {
+			return false
+		}
+		if o.seen != nil {
+			o.seenMu.Lock()
+			c := o.seen[h]
+			o.seen[h] = c + 1
+			o.seenMu.Unlock()
+			if c >= 1 {
 				return false
 			}
 		}
@@ -801,4 +832,29 @@ func jaccard(a, b map[string]bool) float64 {
 		return 1
 	}
 	return float64(inter) / float64(union)
+}
+
+func loadSeen(dir string) map[string]int {
+	m := map[string]int{}
+	b, err := os.ReadFile(filepath.Join(dir, "index.txt"))
+	if err != nil {
+		return m
+	}
+	for _, l := range strings.Split(string(b), "\n") {
+		f := strings.Fields(l)
+		if len(f) == 2 {
+			if n, err := strconv.Atoi(f[1]); err == nil {
+				m[f[0]] = n
+			}
+		}
+	}
+	return m
+}
+
+func saveSeen(dir string, m map[string]int) {
+	var b strings.Builder
+	for k, v := range m {
+		fmt.Fprintf(&b, "%s %d\n", k, v)
+	}
+	os.WriteFile(filepath.Join(dir, "index.txt"), []byte(b.String()), 0o644)
 }
