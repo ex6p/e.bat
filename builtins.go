@@ -83,7 +83,6 @@ CTF utilities:
 Offensive helpers:
   revshell <lhost> <lport> [type]   print reverse shell payloads
   listen <port>                     start an nc listener
-  inject shN [ip] [port]            self-drop e.bat to target + connect
   e.cat ...                         native netcat/ncat alternative (stdlib only)
     e.cat <host> <port>             TCP client
     e.cat -l [-p port]              multi-accept listener (keeps port open)
@@ -101,7 +100,7 @@ Offensive helpers:
   sh | shells                       list connected shells (sh1, sh2, ...)
   shN | fg shN                      attach to shell N (raw; Ctrl+C to socket, Ctrl+G detach)
   out shN                           show shell N output buffer
-  send shN <cmd> | inject shN <cmd> write a command to shell N without attaching
+  send shN <cmd>                     write a command to shell N without attaching
   push shN <file> [remote]          serve a file over HTTP and curl it on the target
   kill shN                          close shell N
   upty [id]                         upgrade a dry bg shell to a TTY (python/script/perl/exec)
@@ -213,7 +212,6 @@ CTF:
 Атака:
   revshell <lhost> <lport> [тип]   reverse shell
   listen <порт>                    nc-листенер
-  inject shN [ip] [порт]           закинуть e.bat на цель и подключиться
   e.cat ...                        нативный аналог netcat/ncat (только stdlib)
     e.cat <host> <port>            TCP-клиент
     e.cat -l [-p порт]             мульти-листенер (порт не закрывается)
@@ -231,8 +229,7 @@ CTF:
   sh | shells                      список подключённых шеллов (sh1, sh2, ...)
   shN | fg shN                     подключиться к шеллу N (raw; Ctrl+C в сокет, Ctrl+G отцепить)
   out shN                          буфер вывода шелла N
-  send shN <команда> | inject      записать команду в шелл N без входа
-  inject shN [ip] [порт]           закинуть e.bat на цель и подключиться
+  send shN <команда>                записать команду в шелл N без входа
   push shN <файл> [remote]         раздать файл по HTTP и скачать на цели
   kill shN                         закрыть шелл N
   upty [id]                        апгрейд сухого фонового шелла до TTY (python/script/perl/exec)
@@ -772,7 +769,7 @@ func dispatch(line string) (handled bool, exit bool) {
 		cmdCatch(args)
 	case "shells":
 		cmdShells(args)
-	case "send", "inject":
+	case "send":
 		cmdShellSend(args)
 	case "push":
 		cmdPush(args)
