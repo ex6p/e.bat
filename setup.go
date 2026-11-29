@@ -19,8 +19,6 @@ type setupItem struct {
 }
 
 var setupItems = []setupItem{
-	{"nmap", "Network scanner — ports/services", "nmap"},
-	{"ffuf", "Web fuzzer", "ffuf"},
 	{"nikto", "Web server scanner", "nikto"},
 	{"sqlmap", "SQL injection tool", "sqlmap"},
 	{"wpscan", "WordPress scanner", "wpscan"},

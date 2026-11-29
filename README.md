@@ -21,7 +21,7 @@ Requires Go (tested with go1.27). PTY features require Linux (`/dev/ptmx`).
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ex6p/e.bat/main/install.sh | sh
 ```
-The installer detects OS/arch and the package manager, creates every required directory, installs the tools e.bat uses (nmap, ffuf, hydra, john, hashcat, nuclei, Ghidra via AUR when available), and falls back to building from source if no release asset exists. Failures are warnings, never fatal.
+The installer detects OS/arch and the package manager, creates every required directory, installs the tools e.bat uses (nikto, sqlmap, wpscan, hydra, john, hashcat, binwalk, exiftool, nuclei, Ghidra via AUR when available), and falls back to building from source if no release asset exists. Failures are warnings, never fatal.
 
 Options: `--no-deps`, `--build`, `--dest <dir>`, `--uninstall`.
 
