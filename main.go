@@ -185,7 +185,6 @@ func main() {
 		webPort  int
 		setupFlg bool
 		runCmd   string
-		linpeas  bool
 		lseFlg   bool
 	)
 	flag.BoolVar(&showVer, "version", false, "print version")
@@ -197,7 +196,6 @@ func main() {
 	flag.IntVar(&webPort, "web-port", 8080, "web interface port")
 	flag.BoolVar(&setupFlg, "setup", false, "install all required tools")
 	flag.StringVar(&runCmd, "run", "", "internal: run one command line and exit")
-	flag.BoolVar(&linpeas, "linpeas", false, "run local privesc audit and exit")
 	flag.BoolVar(&lseFlg, "lse", false, "run Linux Smart Enumeration and exit")
 	flag.Parse()
 
@@ -219,8 +217,6 @@ func main() {
 	case webFlag:
 		webMode = true
 		startWeb(webPort)
-	case linpeas:
-		cmdLinpeas(nil)
 	case lseFlg:
 		cmdLSE(nil)
 	case runCmd != "":

@@ -99,7 +99,6 @@ Offensive helpers:
   catch <port>                      shorthand for e.cat -l -p <port>
   e.ford -L [bind:]p:host:port      TCP/UDP port forward
   e.ford -D [bind:]port             SOCKS5 proxy
-  e.linpeas [path ...]              local privesc audit
   e.lse [-l 0|1|2] [-s sec]         Linux Smart Enumeration
   sh | shells                       list connected shells (sh1, sh2, ...)
   shN | fg shN                      attach to shell N (raw; Ctrl+C to socket, Ctrl+G detach)
@@ -232,7 +231,6 @@ CTF:
   catch <порт>                     сокращение для e.cat -l -p <порт>
   e.ford -L [bind:]p:host:port     TCP/UDP проброс порта
   e.ford -D [bind:]порт            SOCKS5-прокси
-  e.linpeas [путь ...]             локальный аудит прав
   e.lse [-l 0|1|2] [-s sec]        Linux Smart Enumeration
   sh | shells                      список подключённых шеллов (sh1, sh2, ...)
   shN | fg shN                     подключиться к шеллу N (raw; Ctrl+C в сокет, Ctrl+G отцепить)
@@ -775,8 +773,6 @@ func dispatch(line string) (handled bool, exit bool) {
 		cmdEcat(args)
 	case "e.ford", "eford":
 		cmdEFord(args)
-	case "e.linpeas", "linpeas":
-		cmdLinpeas(args)
 	case "e.lse", "lse":
 		cmdLSE(args)
 	case "catch":
