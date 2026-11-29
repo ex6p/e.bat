@@ -1,52 +1,123 @@
 <div align="center">
 
-<img src="logo.png" width="180" alt="e.bat">
+<img src="logo.png" width="200" alt="e.bat">
 
 
-**One static Go binary. A full CTF / red-team shell.**
+### One static Go binary. A complete CTF / red-team shell.
 
-[![Go](https://img.shields.io/badge/Go-1.21%2B-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev)
-[![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20PTY-2f9e44?style=flat-square&logo=linux&logoColor=white)](https://www.kernel.org)
-[![License](https://img.shields.io/badge/license-MIT-a7c080?style=flat-square)](LICENSE)
-[![Tools](https://img.shields.io/badge/native%20tools-e.cat%20e.map%20e.ping%20e.pspy-db7f3f?style=flat-square)](https://github.com/ex6p/e.bat)
-[![Web UI](https://img.shields.io/badge/web%20UI-builtin-83c092?style=flat-square)](https://github.com/ex6p/e.bat)
+[![Go](https://img.shields.io/badge/Go-1.21%2B-00ADD8?style=for-the-badge&logo=go&logoColor=white)](https://go.dev)
+[![Linux](https://img.shields.io/badge/Linux-PTY-2f9e44?style=for-the-badge&logo=linux&logoColor=white)](https://www.kernel.org)
+[![MIT](https://img.shields.io/badge/MIT-a7c080?style=for-the-badge)](LICENSE)
+[![Binary](https://img.shields.io/badge/binary-1%20file-db7f3f?style=for-the-badge)](https://github.com/ex6p/e.bat)
+[![Web](https://img.shields.io/badge/web%20UI-builtin-83c092?style=for-the-badge)](https://github.com/ex6p/e.bat)
 
-`REPL` · `sessions` · `PTY jobs` · `modules` · `web UI` · `native e.* tools`
+`REPL` &nbsp;·&nbsp; `sessions` &nbsp;·&nbsp; `PTY jobs` &nbsp;·&nbsp; `modules` &nbsp;·&nbsp; `web UI` &nbsp;·&nbsp; `native tools`
 
 </div>
 
 ---
 
-## Netcat that actually gives you a TTY
+<div align="center">
 
-`e.cat` is not a netcat clone that prints a pipe. It allocates a **real PTY**, so a reverse shell feels exactly like SSH:
+**`e.cat` gives you a real TTY — not a pipe.**
+
+A reverse shell through `e.bat` feels exactly like SSH: job control, `Ctrl+C`, `Ctrl+Z`, `fg`, `vi`, `top`, `su`, `sudo -i`.
+
+</div>
 
 ```text
 e.bat$ > catch 4444
 e.bat$ > sh1
-[*] attached sh1 (Ctrl+G detach)
+[*] attached sh1  (Ctrl+G detach)
+
 www-data@osboxes:/home/www-data$ python3 -c 'import pty;pty.spawn("/bin/bash")'
 www-data@osboxes:/home/www-data$ ^Z
-[1]+  Stopped
+[1]+  Stopped                 python3 -c 'import pty;pty.spawn("/bin/bash")'
 www-data@osboxes:/home/www-data$ stty raw -echo; fg
 www-data@osboxes:/home/www-data$ reset
 www-data@osboxes:/home/www-data$ ssh-keygen
+Generating public/private ed25519 key pair.
 ```
 
-Full job control, `Ctrl+C`, `Ctrl+Z`, `fg`, interactive editors, `su`, `sudo -i`, `vi`, `top` — all work.
+---
+
+## Contents
+
+- [Why e.bat](#why-ebat)
+- [Install](#install)
+- [Native tools](#native-tools)
+- [Examples](#examples)
+- [Sessions](#sessions)
+- [Modules](#modules)
+- [Web UI](#web-ui)
+- [Build](#build)
+- [License](#license)
 
 ---
 
 ## Why e.bat
 
-| | |
-|---|---|
-| **Single binary** | No Python, no runtime packages, no `go.sum` noise. |
-| **Native tools** | `e.cat`, `e.map`, `e.ping`, `e.pspy`, `e.gofuzzy`, `e.wget`, `e.ford` — stdlib only. |
-| **Real PTY** | Background shells keep their TTY; detach and reattach without losing state. |
-| **Isolated sessions** | `s1..s9`, each with its own vars, module, cwd and jobs. |
-| **Metasploit-style modules** | `use`, `options`, `run`, `back`, `search`, `show payloads`. |
-| **Web UI** | Same engine in the browser: Console, Modules, Sessions, Jobs, Vars, Files, Docs, RevShell. |
+<table>
+<tr>
+<td width="50%">
+
+### Single binary
+No Python, no runtime packages, no dependency hell. One static file you can drop on any Linux box.
+
+</td>
+<td width="50%">
+
+### Real PTY
+Background shells keep their TTY. Detach, reattach, keep `vi`, `top`, `su` alive.
+
+</td>
+</tr>
+<tr>
+<td>
+
+### Isolated sessions
+`s1..s9` with separate vars, module, cwd, history and jobs.
+
+</td>
+<td>
+
+### Metasploit-style modules
+`use`, `options`, `run`, `back`, `search`, `show payloads`.
+
+</td>
+</tr>
+<tr>
+<td>
+
+### Native `e.*` tools
+`e.cat`, `e.map`, `e.ping`, `e.pspy`, `e.lse`, `e.gofuzzy`, `e.wget`, `e.ford`.
+
+</td>
+<td>
+
+### Web UI
+Same engine in the browser. Rectangular, colored, keyboard-friendly.
+
+</td>
+</tr>
+</table>
+
+---
+
+## Install
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ex6p/e.bat/main/install.sh | sh
+```
+
+Installer detects OS/arch and package manager, creates `~/.e.bat/`, installs optional tools, falls back to source build.
+
+```text
+--no-deps       skip dependencies
+--build         force build from source
+--dest <dir>    install destination
+--uninstall     remove e.bat
+```
 
 ---
 
@@ -54,24 +125,96 @@ Full job control, `Ctrl+C`, `Ctrl+Z`, `fg`, interactive editors, `su`, `sudo -i`
 
 | Command | Replaces | Highlights |
 |---|---|---|
-| `e.cat` / `catch` | nc / ncat | TCP/UDP, `-lvnp`, `-z`, `-e/-c`, `-L`, `--broker`, `--tty`, `-i/-o`, unix sockets, **real PTY shells** |
-| `e.map` / `emap` | nmap | connect/UDP, `-sV`, CIDR/ranges, `--top-ports`, `-oN/-oX`, HTTP probe |
-| `e.ping` / `eping` | ping | raw ICMP, TCP fallback |
-| `e.pspy` / `pspy` | pspy | `/proc` process snooping, 1 ms default, Ctrl+C stop |
-| `e.lse` / `lse` | lse.sh | Linux Smart Enumeration in Go, sections `usr sud fst sys sec ret net srv sof ctn pro cve` |
-| `e.gofuzzy` / `gofuzzy` | gofuzzy | `FUZZ` anywhere, `-request <file>` raw HTTP, `-ac` |
+| `e.cat` / `catch` | nc / ncat | TCP/UDP, `-lvnp`, `-z`, `-e/-c`, `-L`, `--broker`, `--tty`, `-i/-o`, unix sockets, **real PTY** |
+| `e.map` / `emap` | nmap | connect/UDP, `-sV` probes, CIDR/ranges, `--top-ports`, `-oN/-oX` |
+| `e.ping` / `eping` | ping | raw ICMP + TCP fallback |
+| `e.pspy` / `pspy` | pspy | `/proc` snooping, 1 ms default, Ctrl+C stop |
+| `e.lse` / `lse` | lse.sh | Linux Smart Enumeration, 12 sections |
+| `e.gofuzzy` / `gofuzzy` | gofuzzy | `FUZZ` anywhere, raw HTTP `-request`, `-ac` |
 | `e.wget` / `wget` | wget | `-O -P -i -c -q -U -T -t --spider -r -l` |
-| `e.ford` / `eford` | chisel/socat | TCP/UDP forward, SOCKS5 `-D` |
+| `e.ford` / `eford` | chisel / socat | TCP/UDP forward, SOCKS5 `-D` |
 
-Shells from `e.cat` become `sh1, sh2, ...`:
+Shells become `sh1, sh2, ...`:
 
 ```text
 e.bat$ > catch 4444
-e.bat$ > sh            # list
-e.bat$ > sh1           # attach
+e.bat$ > sh
+e.bat$ > sh1
 e.bat$ > send sh1 id
-e.bat$ > push sh1 file
+e.bat$ > push sh1 /tmp/loot
 e.bat$ > kill sh1
+```
+
+---
+
+## Examples
+
+### 1. Reverse shell with a full TTY
+
+```text
+e.bat$ > catch 4444
+e.bat$ > sh1
+www-data@osboxes:/home/www-data$ id
+uid=33(www-data) gid=33(www-data) groups=33(www-data)
+www-data@osboxes:/home/www-data$ sudo -l
+User www-data may run the following commands:
+    (root) NOPASSWD: /usr/bin/find
+www-data@osboxes:/home/www-data$ sudo find . -exec /bin/sh -p \;
+# id
+uid=0(root) gid=0(root) groups=0(root)
+```
+
+### 2. Port scan + service versions
+
+```text
+e.bat$ > e.map -sV --top-ports 100 10.10.10.5
+PORT     STATE SERVICE VERSION
+22/tcp   open  ssh     OpenSSH 8.2p1
+80/tcp   open  http    Apache httpd 2.4.49
+3306/tcp open  mysql   MySQL 5.7.32
+```
+
+### 3. Process snooping
+
+```text
+e.bat$ > e.pspy
+=== e.pspy (interval 1ms) ===
+[19:31:02.114]   29322 root /usr/sbin/cron -f
+[19:31:02.118]   29401 root /bin/sh -c /opt/backup.sh
+[19:31:02.140]   29402 root /usr/bin/tar czf /root/backup.tar.gz /var/www
+```
+
+### 4. Linux Smart Enumeration
+
+```text
+e.bat$ > e.lse -l 1 -s fst,sud
+=== (fst) file system ===
+[!] fst020 Uncommon setuid binaries yes!
+---
+/mnt/nfs/bash
+/usr/bin/ksu
+[!] sud010 Can we list sudo commands without a password? yes!
+---
+User b1tfilder may run the following commands:
+    (ALL) ALL
+```
+
+### 5. Fuzzing
+
+```text
+e.bat$ > e.gofuzzy -request req.txt -w /opt/SecLists/Discovery/Web-Content/common.txt -ac
+[19:35:10] admin        [200]
+[19:35:11] login        [200]
+[19:35:12] backup       [403]
+```
+
+### 6. Sessions
+
+```text
+e.bat$ > session new s1
+e.bat[s1]$ > set target 10.10.10.5
+e.bat[s1]$ > use gobuster
+e.bat[s1](gobuster)$ > run
 ```
 
 ---
@@ -85,7 +228,21 @@ e.bat[s1]$ > use gobuster
 e.bat[s1](gobuster)$ > run
 ```
 
-Each session is a separate workspace with its own history, variables, module and background jobs.
+Each session is an isolated workspace: own variables, module, cwd, history and background jobs.
+
+---
+
+## Modules
+
+```text
+e.bat$ > search privilege
+e.bat$ > use unix/privesc
+e.bat$ > options
+e.bat$ > run
+e.bat$ > back
+```
+
+Metasploit-style flow with `use`, `options`, `run`, `back`, `search`, `show payloads`, `show targets`.
 
 ---
 
@@ -95,17 +252,11 @@ Each session is a separate workspace with its own history, variables, module and
 ./e.bat --web --web-port 8080
 ```
 
-Rectangular, high-contrast Everforest theme. Tabs: **Console, Modules, Sessions, Jobs, Vars, Files, Docs, RevShell**.
+Rectangular, high-contrast Everforest theme with colored buttons.
+
+Tabs: **Console · Modules · Sessions · Jobs · Vars · Files · Docs · RevShell**
 
 ---
-
-## Install
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/ex6p/e.bat/main/install.sh | sh
-```
-
-Detects OS/arch and package manager, creates `~/.e.bat/`, installs optional tools, falls back to source build. Options: `--no-deps`, `--build`, `--dest <dir>`, `--uninstall`.
 
 ## Build
 
@@ -119,8 +270,8 @@ Requires Go 1.21+ and Linux for PTY features.
 
 <div align="center">
 
-**`e.bat` — stay in the shell.**
+### `e.bat` — stay in the shell.
 
-[MIT](LICENSE) · [ex6p/e.bat](https://github.com/ex6p/e.bat)
+[MIT](LICENSE) &nbsp;·&nbsp; [github.com/ex6p/e.bat](https://github.com/ex6p/e.bat)
 
 </div>
