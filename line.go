@@ -231,8 +231,23 @@ func readLine(promptStr string) (string, error) {
 	restore, err := makeRaw()
 	if err != nil {
 		fmt.Print(promptStr)
-		line, rerr := stdin.ReadString('\n')
-		return strings.TrimRight(line, "\r\n"), rerr
+		var buf []byte
+		var one [1]byte
+		for {
+			n, rerr := os.Stdin.Read(one[:])
+			if n > 0 {
+				if one[0] == '\n' {
+					break
+				}
+				if one[0] != '\r' {
+					buf = append(buf, one[0])
+				}
+			}
+			if rerr != nil {
+				break
+			}
+		}
+		return string(buf), err
 	}
 	defer restore()
 
