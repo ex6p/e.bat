@@ -207,6 +207,7 @@ func main() {
 		webPort  int
 		setupFlg bool
 		c2Flag   bool
+		runCmd   string
 	)
 	flag.BoolVar(&showVer, "version", false, "print version")
 	flag.BoolVar(&showVer, "v", false, "print version (short)")
@@ -217,6 +218,7 @@ func main() {
 	flag.IntVar(&webPort, "web-port", 8080, "web interface port")
 	flag.BoolVar(&setupFlg, "setup", false, "install all required tools")
 	flag.BoolVar(&c2Flag, "c2", false, "internal: pseudo-ssh c2 session")
+	flag.StringVar(&runCmd, "run", "", "internal: run one command line and exit")
 	flag.Parse()
 
 	loadConfig()
@@ -240,6 +242,12 @@ func main() {
 	case webFlag:
 		webMode = true
 		startWeb(webPort)
+	case runCmd != "":
+		initDefaults()
+		loadAliases()
+		loadHistory()
+		initSession()
+		processLine(runCmd)
 	default:
 		repl()
 	}

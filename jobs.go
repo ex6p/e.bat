@@ -91,7 +91,7 @@ func runBg(line string) *job {
 	// Preferred path: real PTY so the job is interactive (fg attaches).
 	if master, slave, err := openPty(); err == nil {
 		setWinsize(slave, 24, 80)
-		cmd := exec.Command("sh", "-c", expanded)
+		cmd := exec.Command(mustExe(), "--run", expanded)
 		cmd.Stdin = slave
 		cmd.Stdout = slave
 		cmd.Stderr = slave
@@ -133,7 +133,7 @@ func runBg(line string) *job {
 	}
 
 	// Fallback: buffered, no stdin (non-interactive).
-	cmd := exec.Command("sh", "-c", expanded)
+	cmd := exec.Command(mustExe(), "--run", expanded)
 	cmd.Stdin = nil
 	lb := &lockedBuf{}
 	j := &job{id: jobSeq, line: line, session: curSession, buf: lb, done: make(chan struct{})}
