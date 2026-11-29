@@ -57,14 +57,20 @@ func promptString() string {
 	if os.Geteuid() == 0 {
 		sig = "#"
 	}
-	loc := fmt.Sprintf("%s@%s:%s", userName(), hostName(), shortCwd())
+	loc := fmt.Sprintf("%s:%s", userName(), shortCwd())
+	tag := ""
+	if c2Mode {
+		tag = "[!] "
+	} else if curSession != "default" {
+		tag = "[" + curSession + "] "
+	}
 	if currentModule != nil {
-		return fmt.Sprintf("%se.bat%s %s(%s)%s >%s ", cBold+cGreen, sessTag(), loc, moduleShortName(currentModule.Path), sig, cReset)
+		return fmt.Sprintf("%s%s%s(%s)%s >%s ", tag, loc, cBold+cGreen, moduleShortName(currentModule.Path), sig, cReset)
 	}
 	if current != nil {
-		return fmt.Sprintf("%se.bat%s %s(%s)%s >%s ", cBold+cGreen, sessTag(), loc, current.Name, sig, cReset)
+		return fmt.Sprintf("%s%s%s(%s)%s >%s ", tag, loc, cBold+cGreen, current.Name, sig, cReset)
 	}
-	return fmt.Sprintf("%se.bat%s %s%s >%s ", cBold+cGreen, sessTag(), loc, sig, cReset)
+	return fmt.Sprintf("%s%s%s%s >%s ", tag, loc, cBold+cGreen, sig, cReset)
 }
 
 // processLine runs one command line (shared by the REPL and the web UI).

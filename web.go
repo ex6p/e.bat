@@ -58,14 +58,20 @@ func webPrompt() string {
 	if os.Geteuid() == 0 {
 		sig = "#"
 	}
-	loc := fmt.Sprintf("%s@%s:%s", userName(), hostName(), shortCwd())
+	loc := fmt.Sprintf("%s:%s", userName(), shortCwd())
+	tag := ""
+	if c2Mode {
+		tag = "[!] "
+	} else if curSession != "default" {
+		tag = "[" + curSession + "] "
+	}
 	if currentModule != nil {
-		return fmt.Sprintf("e.bat%s %s(%s)%s >", sessTag(), loc, moduleShortName(currentModule.Path), sig)
+		return fmt.Sprintf("%s%s(%s)%s >", tag, loc, moduleShortName(currentModule.Path), sig)
 	}
 	if current != nil {
-		return fmt.Sprintf("e.bat%s %s(%s)%s >", sessTag(), loc, current.Name, sig)
+		return fmt.Sprintf("%s%s(%s)%s >", tag, loc, current.Name, sig)
 	}
-	return fmt.Sprintf("e.bat%s %s%s >", sessTag(), loc, sig)
+	return fmt.Sprintf("%s%s%s >", tag, loc, sig)
 }
 
 // ---- API data ----
