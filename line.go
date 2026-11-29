@@ -149,6 +149,7 @@ func completionNames() []string {
 		"e.map", "emap",
 		"e.ping", "eping",
 		"e.gofuzzy", "gofuzzy",
+		"e.wget", "wget",
 	}
 	for k := range aliases {
 		names = append(names, k)

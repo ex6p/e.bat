@@ -117,6 +117,8 @@ Offensive helpers:
   e.gofuzzy -u <host> -w <wl> [flags]   GoFuzzy core (FUZZ anywhere, stdlib)
     -m POST -d data -H 'K: V' -x .php -hc 404 -hl/-hh/-hw/-hr -t 8 -to 10000 -o f -of txt|csv|json
     -request <file>  fuzz FUZZ inside a raw HTTP request file
+  e.wget <url> [flags]                native wget-like downloader (stdlib)
+    -O <file> -P <dir> -i <urls> -c -q -U <ua> -T <sec> -t <n> --spider -r -l <n>
   use exploit/... | scanner/...     Metasploit-style module (search/info/options/run/back)
   msfvenom <payload> [lhost] [lport] [fmt]  build a payload
   jwt <token>                       decode a JWT
@@ -244,6 +246,8 @@ CTF:
   e.gofuzzy -u <host> -w <wl> [флаги]   ядро GoFuzzy (FUZZ в любом месте, stdlib)
     -m POST -d data -H 'K: V' -x .php -hc 404 -hl/-hh/-hw/-hr -t 8 -to 10000 -o f -of txt|csv|json
     -request <файл>  фазить FUZZ внутри сырого HTTP-запроса
+  e.wget <url> [флаги]                нативный wget-подобный загрузчик (stdlib)
+    -O <файл> -P <папка> -i <файл> -c -q -U <ua> -T <сек> -t <n> --spider -r -l <n>
   use exploit/... | scanner/...    модуль в стиле Metasploit
   msfvenom <payload> [lhost] [lport] [fmt]
   jwt <токен>                      декод JWT
@@ -762,6 +766,8 @@ func dispatch(line string) (handled bool, exit bool) {
 		cmdEPing(args)
 	case "e.gofuzzy", "gofuzzy":
 		cmdEGofuzzy(args)
+	case "e.wget", "wget":
+		cmdEWget(args)
 	case "decomp":
 		cmdDecomp(args)
 	case "bash", "sh", "shell":
