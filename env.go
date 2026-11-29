@@ -262,24 +262,27 @@ func mustExe() string {
 
 // ---- su / root e.bat ----
 
-// cmdSu re-launches e.bat as root (via sudo, or su root -c), preserving the
-// current session through E_BAT_SESSION. Exiting the root e.bat returns here.
+// cmdSu re-launches e.bat as another user (default root), preserving the
+// current session through E_BAT_SESSION. Exiting the inner e.bat returns here.
 func cmdSu(args []string) {
-	if os.Geteuid() == 0 {
-		info("already root.")
-		return
+	target := "root"
+	for _, a := range args {
+		if a == "" || strings.HasPrefix(a, "-") {
+			continue
+		}
+		target = a
 	}
 	exe := mustExe()
 	var cmd *exec.Cmd
-	if installed("sudo") {
-		cmd = exec.Command("sudo", exe)
+	if os.Geteuid() != 0 && installed("sudo") {
+		cmd = exec.Command("sudo", "-u", target, "-i", exe)
 	} else {
-		cmd = exec.Command("su", "root", "-c", exe)
+		cmd = exec.Command("su", "-", target, "-c", exe)
 	}
 	cmd.Env = append(os.Environ(), "E_BAT_SESSION="+curSession)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	cmd.Dir = mustGetwd()
-	info("spawning root e.bat (session %s). exit to return.", curSession)
+	info("spawning e.bat as %s (session %s). exit to return.", target, curSession)
 	if err := cmd.Run(); err != nil {
 		errp("su: %s", formatErr(err))
 	}

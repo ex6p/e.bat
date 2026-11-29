@@ -59,12 +59,12 @@ func webPrompt() string {
 		sig = "#"
 	}
 	if currentModule != nil {
-		return fmt.Sprintf("e.bat[%s](%s)%s >", curSession, moduleShortName(currentModule.Path), sig)
+		return fmt.Sprintf("e.bat%s(%s)%s >", sessTag(), moduleShortName(currentModule.Path), sig)
 	}
 	if current != nil {
-		return fmt.Sprintf("e.bat[%s](%s)%s >", curSession, current.Name, sig)
+		return fmt.Sprintf("e.bat%s(%s)%s >", sessTag(), current.Name, sig)
 	}
-	return fmt.Sprintf("e.bat[%s]%s >", curSession, sig)
+	return fmt.Sprintf("e.bat%s%s >", sessTag(), sig)
 }
 
 // ---- API data ----

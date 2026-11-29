@@ -1,0 +1,47 @@
+Проблема: bg/fg не работает с встроенными командами e.bat
+Дата: 2026-11-29
+Статус: закрыто (реализовано в c2.go)
+
+Решение
+- `listen -ip <ip> -p <port>` — нативный c2-листенер (блокирующий).
+- `connect <ip> <port>` — подключение к листенеру, удалённый e.bat на PTY.
+- `inject shN [ip] [port]` — self-drop бинарника в /tmp + connect одной командой.
+- Маркер `[!]` только в c2-сессиях; локальный ПК без маркера.
+- `shutdown/reboot/halt/poweroff/init 0/6/systemctl poweroff` блокируются в c2.
+- `su [-] <user>` перезапускает e.bat с правами пользователя.
+
+ Симптомы
+1. `bg e.gofuzzy ...` / `bg gofuzzy ...` запускает команду через `sh -c`,
+   поэтому встроенная команда не находится:
+       sh: line 1: e.gofuzzy: command not found
+       sh: line 1: gofuzzy: command not found
+   Job сразу завершается, `out 0` / `out 1` показывает ту же ошибку.
+
+2. При запуске в pty (bg/fg) управляющие байты утекают в stdin команды:
+       ^G^F^G^G^F^C
+   (Ctrl+G detach, Ctrl+F, Ctrl+C) — gofuzzy получает их как ввод.
+
+3. На первом запуске `-ac` строка `auto-calibrate: ...` не появилась,
+   на повторном появилась. Вероятно, кэш/baseline ещё не был создан.
+
+ Окружение
+- e.bat 0.2.0, ./e.bat из /home/b1tfilder/project
+- команда: e.gofuzzy -u https://ilibrary.ru/FUZZ -w .../common.txt -ac
+
+ Ожидаемо
+- `bg <builtin> ...` должен запускать встроенную команду e.bat в отдельной
+  pty-сессии, а не через `sh -c`.
+- Ctrl+G/Ctrl+F/Ctrl+C в bg/fg не должны попадать в stdin команды.
+- `fg <id>` / `out <id>` должны показывать вывод встроенной команды.
+
+ Шаги воспроизведения
+1. ./e.bat
+2. bg e.gofuzzy -u https://ilibrary.ru/FUZZ -w /mnt/hdd/wordlists/SecLists/Discovery/Web-Content/common.txt -ac
+3. out 0
+4. bg gofuzzy ... ; out 1
+
+ Файлы, вероятно причастные
+- jobs.go (bg/fg/out, runBg)
+- bash.go / pty_linux.go (pty, detach)
+- builtins.go (диспетчер e.gofuzzy/gofuzzy)
+- egofuzzy.go (cmdEGofuzzy)

@@ -83,6 +83,9 @@ CTF utilities:
 Offensive helpers:
   revshell <lhost> <lport> [type]   print reverse shell payloads
   listen <port>                     start an nc listener
+  listen -ip <ip> -p <port>         native pseudo-ssh c2 listener
+  connect <ip> <port>               join a c2 listener (e.bat shell)
+  inject shN [ip] [port]            self-drop e.bat to target + connect
   e.cat ...                         native netcat/ncat alternative (stdlib only)
     e.cat <host> <port>             TCP client
     e.cat -l [-p port]              multi-accept listener (keeps port open)
@@ -212,6 +215,9 @@ CTF:
 Атака:
   revshell <lhost> <lport> [тип]   reverse shell
   listen <порт>                    nc-листенер
+  listen -ip <ip> -p <порт>        нативный c2-листенер (pseudo-ssh)
+  connect <ip> <порт>              подключиться к c2 (шелл e.bat)
+  inject shN [ip] [порт]           закинуть e.bat на цель и подключиться
   e.cat ...                        нативный аналог netcat/ncat (только stdlib)
     e.cat <host> <port>            TCP-клиент
     e.cat -l [-p порт]             мульти-листенер (порт не закрывается)
@@ -230,6 +236,7 @@ CTF:
   shN | fg shN                     подключиться к шеллу N (raw; Ctrl+C в сокет, Ctrl+G отцепить)
   out shN                          буфер вывода шелла N
   send shN <команда> | inject      записать команду в шелл N без входа
+  inject shN [ip] [порт]           закинуть e.bat на цель и подключиться
   push shN <файл> [remote]         раздать файл по HTTP и скачать на цели
   kill shN                         закрыть шелл N
   upty [id]                        апгрейд сухого фонового шелла до TTY (python/script/perl/exec)
@@ -700,7 +707,14 @@ func dispatch(line string) (handled bool, exit bool) {
 	case "revshell":
 		cmdRevshell(args)
 	case "listen":
-		cmdListen(args)
+		ip, port, ok := parseC2Listen(args)
+		if ok {
+			cmdListenC2(ip, port)
+		} else {
+			cmdListen(args)
+		}
+	case "connect":
+		cmdConnect(args)
 	case "recon":
 		cmdRecon(args)
 	case "report":
@@ -736,16 +750,7 @@ func dispatch(line string) (handled bool, exit bool) {
 	case "upty":
 		cmdUpty(args)
 	case "su":
-		if len(args) == 0 {
-			cmdSu(args)
-		} else {
-			logLine("$ su %s", strings.Join(args, " "))
-			if rerr := runLine("su " + strings.Join(args, " ")); rerr != nil {
-				if msg := formatErr(rerr); msg != "" {
-					errp("%s", msg)
-				}
-			}
-		}
+		cmdSu(args)
 	case "sudo":
 		if len(args) >= 1 && (args[0] == "-i" || args[0] == "su") {
 			cmdSu(nil)
@@ -778,8 +783,14 @@ func dispatch(line string) (handled bool, exit bool) {
 		cmdCatch(args)
 	case "shells":
 		cmdShells(args)
-	case "send", "inject":
+	case "send":
 		cmdShellSend(args)
+	case "inject":
+		if len(args) <= 1 {
+			cmdInject(args)
+		} else {
+			cmdShellSend(args)
+		}
 	case "push":
 		cmdPush(args)
 	case "jobs":
