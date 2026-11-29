@@ -349,24 +349,17 @@ func cmdEGofuzzy(args []string) {
 				sizes = append(sizes, r.ContentLength)
 				words = append(words, r.NumWords)
 				lines = append(lines, r.NumLines)
+				if i == 0 {
+					o.calStatus = r.StatusCode
+				}
 			}
 		}
 		if len(sizes) > 0 {
 			o.calSizeMin, o.calSizeMax = minInt(sizes), maxInt(sizes)
 			o.calWordMin, o.calWordMax = minInt(words), maxInt(words)
 			o.calLineMin, o.calLineMax = minInt(lines), maxInt(lines)
-			o.calStatus = 0
-			if o.rawReq != nil {
-				if r, _ := invokeRawGofuzzy(client, o, "eBatCal0"); r != nil {
-					o.calStatus = r.StatusCode
-				}
-			} else if baseStr != "" {
-				if r, _ := invokeGofuzzy(client, o, &gfRequest{method: o.method, url: baseStr, header: header, data: o.data, ext: "", payload: "eBatCal0"}, false); r != nil {
-					o.calStatus = r.StatusCode
-				}
-			}
 			if !o.silent {
-				fmt.Printf("%sauto-calibrate: size=%d..%d words=%d..%d lines=%d..%d (filtered)%s\n", cDim,
+				fmt.Printf("%sauto-calibrate: status=%d size=%d..%d words=%d..%d lines=%d..%d (filtered)%s\n", cDim, o.calStatus,
 					o.calSizeMin, o.calSizeMax, o.calWordMin, o.calWordMax, o.calLineMin, o.calLineMax, cReset)
 			}
 		}
@@ -662,7 +655,7 @@ func gofuzzyFilter(o gofuzzyOpts, r *gfResult, matchRe, filterRe *regexp.Regexp)
 		return false
 	}
 	if o.autoCal {
-		if r.StatusCode == o.calStatus &&
+		if (o.calStatus == 0 || r.StatusCode == o.calStatus) &&
 			r.ContentLength >= o.calSizeMin && r.ContentLength <= o.calSizeMax {
 			return false
 		}
