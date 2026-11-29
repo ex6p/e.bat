@@ -21,18 +21,6 @@ func userName() string {
 	return "user"
 }
 
-// hostName returns the short hostname.
-func hostName() string {
-	h, err := os.Hostname()
-	if err != nil || h == "" {
-		return "host"
-	}
-	if i := strings.IndexByte(h, '.'); i > 0 {
-		h = h[:i]
-	}
-	return h
-}
-
 // shortCwd abbreviates long paths to ../last/two and shortens $HOME to ~.
 func shortCwd() string {
 	wd := mustGetwd()
