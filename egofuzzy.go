@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"bytes"
 	"crypto/tls"
-	_ "embed"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
@@ -21,8 +20,12 @@ import (
 	"time"
 )
 
-//go:embed logo.txt
-var gofuzzyLogo string
+const gofuzzyLogo = `             ___                 
+    ___ ___|  _|_ _ ___ ___ _ _ 
+  -| . | . |  _| | |- _|- _| | |
+---|_  |___|_| |___|___|___|_  |
+ --|___|                   |___|
+`
 
 // ---------------------------------------------------------------------------
 // e.gofuzzy — native GoFuzzy (shellrausch/gofuzzy) core, adapted to e.bat.
