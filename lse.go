@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
 	"os"
 	"os/exec"
@@ -23,6 +24,7 @@ type lseCtx struct {
 	selected map[string]bool
 	passed   map[string]bool
 	execd    map[string]bool
+	pass     string
 	mu       sync.Mutex
 }
 
@@ -81,6 +83,14 @@ func cmdLSE(args []string) {
 		}
 	}
 	lseExclude = exclude
+
+	if lseIsTerminal() {
+		fmt.Printf("%s---%s\n", cDim, cReset)
+		fmt.Printf("%sIf you know the current user password, write it here to check sudo privileges: %s", cBold, cReset)
+		line, _ := bufio.NewReader(os.Stdin).ReadString('\n')
+		ctx.pass = strings.TrimSpace(line)
+		fmt.Printf("%s---%s\n", cDim, cReset)
+	}
 
 	fmt.Printf("%s=== e.lse (Linux Smart Enumeration) ===%s\n", cBold+cCyan, cReset)
 	fmt.Printf("%suser=%s uid=%d home=%s level=%d%s\n", cDim, ctx.user, ctx.uid, ctx.home, ctx.level, cReset)
@@ -308,6 +318,18 @@ func lseSudoTests() []lseTest {
 		}},
 		{"sud010", 0, "Can we list sudo commands without a password?", nil, func(c *lseCtx) string {
 			return lseShCmd("echo '' | sudo -nS -l 2>/dev/null")
+		}},
+		{"sud020", 0, "Can we sudo with a password?", nil, func(c *lseCtx) string {
+			if c.pass == "" {
+				return ""
+			}
+			return lseShCmd("echo " + lseQuote(c.pass) + " | sudo -S id 2>/dev/null")
+		}},
+		{"sud030", 0, "Can we list sudo commands with a password?", nil, func(c *lseCtx) string {
+			if c.pass == "" {
+				return ""
+			}
+			return lseShCmd("echo " + lseQuote(c.pass) + " | sudo -S -l 2>/dev/null")
 		}},
 		{"sud040", 1, "Can we read sudoers files?", nil, func(c *lseCtx) string {
 			return lseShCmd("grep -R '' /etc/sudoers* 2>/dev/null")
@@ -1002,4 +1024,13 @@ func (r *regexpWrapper) FindAllString(s string, n int) []string {
 		}
 	}
 	return out
+}
+
+func lseIsTerminal() bool {
+	fi, err := os.Stdin.Stat()
+	return err == nil && fi.Mode()&os.ModeCharDevice != 0
+}
+
+func lseQuote(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", "'\\''") + "'"
 }
