@@ -205,10 +205,11 @@ main{flex:1;position:relative;min-width:0;display:flex;flex-direction:column}
 .bar{display:flex;gap:8px;padding:12px 18px;background:var(--panel);border-top:1px solid var(--line)}
 #inp{flex:1;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r);padding:11px 13px;font-size:13.5px;outline:none;transition:.15s}
 #inp:focus{border-color:var(--acc);box-shadow:none}
-button{background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:var(--r);padding:9px 14px;cursor:pointer;font-family:inherit;font-size:13px;transition:.15s}
-button:hover{border-color:var(--acc);background:#1d222b}
-button.ghost{background:transparent}
-button.danger{background:transparent;border-color:var(--err);color:var(--err)}
+button{background:var(--acc);color:#272e33;border:1px solid var(--acc);border-radius:var(--r);padding:9px 14px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;transition:.15s}
+button:hover{filter:brightness(1.12);background:var(--acc2);border-color:var(--acc2)}
+button.ghost{background:transparent;color:var(--fg);border-color:var(--line);font-weight:600}
+button.ghost:hover{background:var(--panel2);color:var(--acc)}
+button.danger{background:var(--err);border-color:var(--err);color:#272e33}
 button.sm{padding:5px 9px;font-size:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--shadow)}
