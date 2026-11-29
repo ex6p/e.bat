@@ -1021,7 +1021,7 @@ func cmdPush(args []string) {
 	s.mu.Unlock()
 
 	go func() {
-		time.Sleep(30 * time.Second)
+		time.Sleep(10 * time.Minute)
 		srv.Close()
 	}()
 }

