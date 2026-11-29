@@ -218,16 +218,7 @@ func cmdLinpeas(args []string) {
 
 	lpProcInfo(c)
 
-	sec("network")
-	for _, n := range lpNetwork() {
-		fmt.Println(n)
-	}
-	if o := lpRun("iptables", "-L", "-n"); o != "" {
-		fmt.Println(o)
-	}
-	if o := lpRun("nft", "list", "ruleset"); o != "" {
-		fmt.Println(o)
-	}
+	lpNetworkInfo(c)
 
 	sec("users/pgp")
 	for _, u := range lpPGP() {
@@ -766,14 +757,38 @@ func lpAWSMetadata() {
 	}
 }
 
-func lpNetwork() []string {
-	var out []string
-	out = append(out, "interfaces:\n"+lpRead("/proc/net/dev"))
-	out = append(out, "route:\n"+lpRead("/proc/net/route"))
-	out = append(out, "arp:\n"+lpRead("/proc/net/arp"))
-	out = append(out, "resolv:\n"+lpRead("/etc/resolv.conf"))
-	out = append(out, "hosts:\n"+lpRead("/etc/hosts"))
-	return out
+func lpNetworkInfo(c *lpCtx) {
+	sec := func(n string) { fmt.Printf("\n%s--- %s ---%s\n", cBold, n, cReset) }
+	sec("Interfaces")
+	fmt.Println(lpRun("ip", "a"))
+	sec("Forwarding status")
+	fmt.Println("ip_forward:", lpRead("/proc/sys/net/ipv4/ip_forward"))
+	sec("Hostname, hosts and DNS")
+	fmt.Println("hostname:", lpRead("/proc/sys/kernel/hostname"))
+	fmt.Println("hosts:\n" + lpRead("/etc/hosts"))
+	fmt.Println("resolv:\n" + lpRead("/etc/resolv.conf"))
+	sec("Routing table")
+	fmt.Println(lpRun("ip", "r"))
+	sec("ARP table")
+	fmt.Println(lpRun("ip", "n"))
+	sec("Listening TCP/UDP")
+	fmt.Println(lpRun("ss", "-tunlp"))
+	sec("Firewall")
+	if o := lpRun("iptables", "-L", "-n"); o != "" {
+		fmt.Println("iptables:\n" + o)
+	}
+	if o := lpRun("nft", "list", "ruleset"); o != "" {
+		fmt.Println("nft:\n" + o)
+	}
+	if o := lpRun("ufw", "status"); o != "" {
+		fmt.Println("ufw:\n" + o)
+	}
+	sec("Proxy")
+	for _, e := range os.Environ() {
+		if strings.Contains(strings.ToLower(e), "proxy") {
+			fmt.Println(e)
+		}
+	}
 }
 
 func lpPGP() []string {
