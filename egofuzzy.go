@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"crypto/tls"
 	"encoding/csv"
 	"encoding/json"
@@ -12,6 +13,8 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"os"
+	"os/exec"
+	"os/signal"
 	"regexp"
 	"strconv"
 	"strings"
@@ -35,6 +38,8 @@ const gofuzzyLogo = `             ___
 // ---------------------------------------------------------------------------
 
 type gofuzzyOpts struct {
+	ctx         context.Context
+	cancel      context.CancelFunc
 	urlRaw      string
 	wordlist    string
 	requestFile string
@@ -143,6 +148,22 @@ func cmdEGofuzzy(args []string) {
 		fmt.Printf("%s-mc/-ms/-mw/-ml/-mr match · -fs/-fw/-fl/-fr filter · -ac auto-calibrate · -t threads · -rate req/s%s\n\n", cDim, cReset)
 	}
 	o := gofuzzyOpts{method: "GET", threads: 50, timeout: 10000, progress: true}
+	o.ctx, o.cancel = context.WithCancel(context.Background())
+	defer o.cancel()
+	if fi, err := os.Stdin.Stat(); err == nil && fi.Mode()&os.ModeCharDevice != 0 {
+		exec.Command("stty", "isig").Run()
+		defer exec.Command("stty", "-isig").Run()
+		sig := make(chan os.Signal, 1)
+		signal.Notify(sig, os.Interrupt)
+		defer signal.Stop(sig)
+		go func() {
+			select {
+			case <-sig:
+				o.cancel()
+			case <-o.ctx.Done():
+			}
+		}()
+	}
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		next := func() string {
@@ -360,24 +381,35 @@ func cmdEGofuzzy(args []string) {
 		return
 	}
 	go func() {
+		defer fh.Close()
+		defer close(queue)
 		sc := bufio.NewScanner(fh)
 		for sc.Scan() {
 			for _, ext := range o.exts {
-				queue <- &gfRequest{method: o.method, url: baseStr, header: header, data: o.data, ext: ext, payload: sc.Text()}
+				req := &gfRequest{method: o.method, url: baseStr, header: header, data: o.data, ext: ext, payload: sc.Text()}
+				select {
+				case queue <- req:
+				case <-o.ctx.Done():
+					return
+				}
 			}
 		}
-		fh.Close()
-		close(queue)
 	}()
 
 	// progress (only on a terminal)
+	progStop := make(chan struct{})
 	if o.progress && !o.silent {
 		if fi, err := os.Stdout.Stat(); err == nil && fi.Mode()&os.ModeCharDevice != 0 {
 			go func() {
 				t := time.NewTicker(75 * time.Millisecond)
 				defer t.Stop()
-				for range t.C {
-					fmt.Fprintf(os.Stderr, "\r%sdone=%d matched=%d%s", cDim, atomic.LoadInt64(&done), atomic.LoadInt64(&matched), cReset)
+				for {
+					select {
+					case <-progStop:
+						return
+					case <-t.C:
+						fmt.Fprintf(os.Stderr, "\r%sdone=%d matched=%d%s", cDim, atomic.LoadInt64(&done), atomic.LoadInt64(&matched), cReset)
+					}
 				}
 			}()
 		}
@@ -388,8 +420,17 @@ func cmdEGofuzzy(args []string) {
 		go func() {
 			defer wg.Done()
 			for r := range queue {
+				select {
+				case <-o.ctx.Done():
+					return
+				default:
+				}
 				if rateLimiter != nil {
-					<-rateLimiter
+					select {
+					case <-rateLimiter:
+					case <-o.ctx.Done():
+						return
+					}
 				}
 				var res *gfResult
 				var err error
@@ -426,7 +467,11 @@ func cmdEGofuzzy(args []string) {
 	}
 
 	wg.Wait()
+	close(progStop)
 	fmt.Fprintln(os.Stderr)
+	if o.ctx.Err() != nil {
+		fmt.Printf("%sinterrupted%s\n", cYellow, cReset)
+	}
 	fmt.Printf("%sdone: %d matched / %d requests (%d filtered)%s\n", cDim, atomic.LoadInt64(&matched), atomic.LoadInt64(&done), atomic.LoadInt64(&filtered), cReset)
 	writeGofuzzyOutput(o, results)
 }
