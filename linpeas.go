@@ -109,6 +109,51 @@ func cmdLinpeas(args []string) {
 
 	sort.SliceStable(out, func(i, j int) bool { return out[i].critical && !out[j].critical })
 	fmt.Printf("%s=== e.linpeas ===%s\n", cBold+cGreen, cReset)
+
+	section := func(name string) {
+		fmt.Printf("\n%s--- %s ---%s\n", cBold, name, cReset)
+	}
+	section("system")
+	fmt.Printf("kernel: %s\n", readFirstLine("/proc/version"))
+	fmt.Printf("hostname: %s\n", hostname())
+	fmt.Printf("uid: %d\n", os.Geteuid())
+
+	section("users")
+	for _, u := range passwdUsers() {
+		fmt.Printf("%s\n", u)
+	}
+
+	section("sudo")
+	for _, f := range sudoersFiles() {
+		add(true, "SUDOERS readable: %s", f)
+	}
+
+	section("cron")
+	for _, f := range cronFiles() {
+		add(false, "CRON: %s", f)
+	}
+
+	section("mounts")
+	for _, m := range mountOpts() {
+		fmt.Printf("%s\n", m)
+	}
+
+	section("docker")
+	if _, err := os.Stat("/var/run/docker.sock"); err == nil {
+		add(true, "docker.sock present: /var/run/docker.sock")
+	}
+
+	section("path-writable")
+	for _, d := range pathWritable() {
+		add(true, "PATH writable dir: %s", d)
+	}
+
+	section("processes")
+	for _, p := range topProcesses() {
+		fmt.Printf("%s\n", p)
+	}
+
+	section("findings")
 	for _, f := range out {
 		if f.critical {
 			fmt.Printf("%s[!] %s%s\n", cRed, f.text, cReset)
@@ -117,6 +162,120 @@ func cmdLinpeas(args []string) {
 		}
 	}
 	fmt.Printf("%s%d finding(s), %d critical%s\n", cDim, len(out), countCritical(out), cReset)
+}
+
+func readFirstLine(p string) string {
+	b, err := os.ReadFile(p)
+	if err != nil {
+		return "?"
+	}
+	if i := strings.IndexByte(string(b), '\n'); i >= 0 {
+		return string(b[:i])
+	}
+	return strings.TrimSpace(string(b))
+}
+
+func hostname() string {
+	b, err := os.ReadFile("/proc/sys/kernel/hostname")
+	if err != nil {
+		return "?"
+	}
+	return strings.TrimSpace(string(b))
+}
+
+func passwdUsers() []string {
+	b, err := os.ReadFile("/etc/passwd")
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, l := range strings.Split(string(b), "\n") {
+		f := strings.Split(l, ":")
+		if len(f) < 7 {
+			continue
+		}
+		uid, _ := strconv.Atoi(f[2])
+		if uid == 0 || f[6] == "/bin/bash" || f[6] == "/bin/sh" || f[6] == "/bin/zsh" {
+			out = append(out, fmt.Sprintf("%s uid=%d shell=%s home=%s", f[0], uid, f[6], f[5]))
+		}
+	}
+	return out
+}
+
+func sudoersFiles() []string {
+	var out []string
+	for _, p := range []string{"/etc/sudoers", "/etc/sudoers.d", "/etc/pam.d/su"} {
+		if readable(p) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func cronFiles() []string {
+	var out []string
+	for _, d := range []string{"/etc/cron", "/etc/cron.d", "/etc/cron.daily", "/etc/cron.hourly", "/var/spool/cron"} {
+		entries, err := os.ReadDir(d)
+		if err != nil {
+			continue
+		}
+		for _, e := range entries {
+			out = append(out, filepath.Join(d, e.Name()))
+		}
+	}
+	return out
+}
+
+func mountOpts() []string {
+	b, err := os.ReadFile("/proc/mounts")
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, l := range strings.Split(string(b), "\n") {
+		f := strings.Fields(l)
+		if len(f) >= 4 && (strings.Contains(f[3], "noexec") || strings.Contains(f[3], "nosuid")) {
+			out = append(out, fmt.Sprintf("%s on %s (%s)", f[0], f[1], f[3]))
+		}
+	}
+	return out
+}
+
+func pathWritable() []string {
+	var out []string
+	for _, d := range strings.Split(os.Getenv("PATH"), ":") {
+		if d != "" && writable(d) {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+func topProcesses() []string {
+	entries, err := os.ReadDir("/proc")
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, e := range entries {
+		pid := e.Name()
+		if _, err := strconv.Atoi(pid); err != nil {
+			continue
+		}
+		cmd, _ := os.ReadFile(filepath.Join("/proc", pid, "cmdline"))
+		if len(cmd) == 0 {
+			continue
+		}
+		line := strings.ReplaceAll(string(cmd), "\x00", " ")
+		line = strings.TrimSpace(line)
+		if line != "" {
+			out = append(out, fmt.Sprintf("%s %s", pid, line))
+		}
+		if len(out) >= 20 {
+			break
+		}
+	}
+	return out
 }
 
 func countCritical(f []linpeasFinding) int {
