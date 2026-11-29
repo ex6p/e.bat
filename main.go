@@ -13,19 +13,58 @@ const version = "0.2.0"
 // current is the active module (Metasploit-style), or nil.
 var current *Tool
 
-// promptString builds the prompt: e.bat$ > (user) or e.bat# > (root).
+// userName returns the current login name.
+func userName() string {
+	if u := os.Getenv("USER"); u != "" {
+		return u
+	}
+	return "user"
+}
+
+// hostName returns the short hostname.
+func hostName() string {
+	h, err := os.Hostname()
+	if err != nil || h == "" {
+		return "host"
+	}
+	if i := strings.IndexByte(h, '.'); i > 0 {
+		h = h[:i]
+	}
+	return h
+}
+
+// shortCwd abbreviates long paths to ../last/two and shortens $HOME to ~.
+func shortCwd() string {
+	wd := mustGetwd()
+	home, _ := os.UserHomeDir()
+	if home != "" && (wd == home || strings.HasPrefix(wd, home+"/")) {
+		wd = "~" + strings.TrimPrefix(wd, home)
+	}
+	trimmed := strings.Trim(wd, "/")
+	parts := strings.Split(trimmed, "/")
+	if len(parts) > 2 {
+		return "../" + parts[len(parts)-2] + "/" + parts[len(parts)-1]
+	}
+	if wd == "" {
+		return "/"
+	}
+	return wd
+}
+
+// promptString builds the prompt: user@host:dir e.bat[sess]$ >.
 func promptString() string {
 	sig := "$"
 	if os.Geteuid() == 0 {
 		sig = "#"
 	}
+	loc := fmt.Sprintf("%s@%s:%s", userName(), hostName(), shortCwd())
 	if currentModule != nil {
-		return fmt.Sprintf("%se.bat%s(%s)%s >%s ", cBold+cGreen, sessTag(), moduleShortName(currentModule.Path), sig, cReset)
+		return fmt.Sprintf("%se.bat%s %s(%s)%s >%s ", cBold+cGreen, sessTag(), loc, moduleShortName(currentModule.Path), sig, cReset)
 	}
 	if current != nil {
-		return fmt.Sprintf("%se.bat%s(%s)%s >%s ", cBold+cGreen, sessTag(), current.Name, sig, cReset)
+		return fmt.Sprintf("%se.bat%s %s(%s)%s >%s ", cBold+cGreen, sessTag(), loc, current.Name, sig, cReset)
 	}
-	return fmt.Sprintf("%se.bat%s%s >%s ", cBold+cGreen, sessTag(), sig, cReset)
+	return fmt.Sprintf("%se.bat%s %s%s >%s ", cBold+cGreen, sessTag(), loc, sig, cReset)
 }
 
 // processLine runs one command line (shared by the REPL and the web UI).
