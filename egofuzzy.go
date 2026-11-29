@@ -694,7 +694,7 @@ func gofuzzyFilter(o gofuzzyOpts, r *gfResult, matchRe, filterRe *regexp.Regexp)
 			c := o.seen[h]
 			o.seen[h] = c + 1
 			o.seenMu.Unlock()
-			if c >= 1 {
+			if c >= 2 {
 				return false
 			}
 		}
