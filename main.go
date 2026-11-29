@@ -186,6 +186,7 @@ func main() {
 		setupFlg bool
 		runCmd   string
 		lseFlg   bool
+		pspyFlg  bool
 	)
 	flag.BoolVar(&showVer, "version", false, "print version")
 	flag.BoolVar(&showVer, "v", false, "print version (short)")
@@ -197,6 +198,7 @@ func main() {
 	flag.BoolVar(&setupFlg, "setup", false, "install all required tools")
 	flag.StringVar(&runCmd, "run", "", "internal: run one command line and exit")
 	flag.BoolVar(&lseFlg, "lse", false, "run Linux Smart Enumeration and exit")
+	flag.BoolVar(&pspyFlg, "pspy", false, "monitor processes and exit")
 	flag.Parse()
 
 	loadConfig()
@@ -219,6 +221,8 @@ func main() {
 		startWeb(webPort)
 	case lseFlg:
 		cmdLSE(nil)
+	case pspyFlg:
+		cmdPspy(nil)
 	case runCmd != "":
 		initDefaults()
 		loadAliases()

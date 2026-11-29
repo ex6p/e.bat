@@ -100,6 +100,7 @@ Offensive helpers:
   e.ford -L [bind:]p:host:port      TCP/UDP port forward
   e.ford -D [bind:]port             SOCKS5 proxy
   e.lse [-l 0|1|2] [-s sec]         Linux Smart Enumeration
+  e.pspy [-i ms] [-c n] [-d sec]     process snooping
   sh | shells                       list connected shells (sh1, sh2, ...)
   shN | fg shN                      attach to shell N (raw; Ctrl+C to socket, Ctrl+G detach)
   out shN                           show shell N output buffer
@@ -232,6 +233,7 @@ CTF:
   e.ford -L [bind:]p:host:port     TCP/UDP проброс порта
   e.ford -D [bind:]порт            SOCKS5-прокси
   e.lse [-l 0|1|2] [-s sec]        Linux Smart Enumeration
+  e.pspy [-i ms] [-c n] [-d sec]    мониторинг процессов
   sh | shells                      список подключённых шеллов (sh1, sh2, ...)
   shN | fg shN                     подключиться к шеллу N (raw; Ctrl+C в сокет, Ctrl+G отцепить)
   out shN                          буфер вывода шелла N
@@ -775,6 +777,8 @@ func dispatch(line string) (handled bool, exit bool) {
 		cmdEFord(args)
 	case "e.lse", "lse":
 		cmdLSE(args)
+	case "e.pspy", "pspy":
+		cmdPspy(args)
 	case "catch":
 		cmdCatch(args)
 	case "shells":
