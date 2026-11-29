@@ -111,14 +111,12 @@ func processLine(line string) (exit bool) {
 	return false
 }
 
-const logoArt = "         _           _   __            __\n" +
-	"        | |         | |  \\ \\          / _)\n" +
-	"   ___  | |__   __ _| |_(_) |    _.--'/\n" +
-	"  / _ \\ | '_ \\ / _` | __| | |   /  /\n" +
-	" |  __/_| |_) | (_| | |_ _| |   \\  \\\n" +
-	"  \\___(_)_.__/ \\__,_|\\__(_) |    '._\\\n" +
-	"                         /_/        / /\n" +
-	"                                   /_/ "
+const logoArt = `            ___.           __   
+   ____     \_ |__ _____ _/  |_ 
+_/ __ \     | __ \\__  \\   __\
+\  ___/     | \_\ \/ __ \|  |  
+ \___  > /\ |___  (____  /__|  
+     \/  \/     \/     \/      `
 
 // printLogo prints the built-in logo with a green gradient.
 func printLogo() {
