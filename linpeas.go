@@ -160,16 +160,7 @@ func cmdLinpeas(args []string) {
 		fmt.Println(o)
 	}
 
-	sec("containers")
-	if _, err := os.Stat("/var/run/docker.sock"); err == nil {
-		c.add(true, "DOCKER SOCKET: /var/run/docker.sock")
-	}
-	if o := lpRun("groups"); strings.Contains(o, "docker") {
-		c.add(true, "USER IN DOCKER GROUP")
-	}
-	if b, _ := os.ReadFile("/proc/1/environ"); strings.Contains(string(b), "container=lxc") {
-		c.add(true, "LXC CONTAINER")
-	}
+	lpContainerInfo(c)
 
 	sec("mounts")
 	for _, m := range lpMounts() {
@@ -258,11 +249,6 @@ func cmdLinpeas(args []string) {
 	sec("eBPF")
 	for _, l := range lpEBPF() {
 		fmt.Println(l)
-	}
-
-	sec("container tools")
-	for _, t := range lpContainerTools() {
-		fmt.Println(t)
 	}
 
 	sec("proxy")
@@ -1070,3 +1056,97 @@ func lpEBPF() []string {
 	}
 	return out
 }
+
+func lpContainerInfo(c *lpCtx) {
+	sec := func(n string) { fmt.Printf("\n%s--- %s ---%s\n", cBold, n, cReset) }
+	sec("Container related tools")
+	for _, b := range []string{"docker", "lxc", "rkt", "podman", "runc", "ctr", "containerd", "crio", "nerdctl",
+		"kubectl", "crictl", "docker-compose", "docker-machine", "minikube", "kind", "docker-proxy", "cni",
+		"flanneld", "calicoctl", "apparmor_parser", "seccomp", "gvisor", "kata-runtime", "nsenter", "unshare",
+		"chroot", "capsh", "setcap", "getcap"} {
+		if p, err := exec.LookPath(b); err == nil {
+			fmt.Println(p)
+		}
+	}
+
+	sec("Mounted Kubernetes service-account credentials")
+	for _, d := range []string{"/var/run/secrets/kubernetes.io/serviceaccount", "/run/secrets/kubernetes.io/serviceaccount", "/secrets/kubernetes.io/serviceaccount"} {
+		if fi, err := os.Stat(d); err == nil && fi.IsDir() {
+			fmt.Println("Directory:", d)
+			if b := lpRead(d + "/namespace"); b != "" {
+				fmt.Println("Namespace:", b)
+			}
+			if _, err := os.Stat(d + "/token"); err == nil {
+				c.add(true, "K8S SA TOKEN: "+d+"/token")
+			}
+		}
+	}
+
+	sec("Container details")
+	fmt.Println("Is this a container:", lpContainerType())
+	for _, m := range []string{"/run/systemd/container", "/run/.containerenv", "/.dockerenv"} {
+		if b := lpRead(m); b != "" {
+			fmt.Println(m+":", b)
+		}
+	}
+	if _, err := os.Stat("/proc/vz"); err == nil {
+		fmt.Println("OpenVZ")
+	}
+	for _, rt := range [][]string{{"docker", "version"}, {"docker", "info"}, {"podman", "version"}, {"podman", "info"},
+		{"lxc", "version"}, {"crio", "--version"}, {"runc", "--version"}, {"crun", "--version"},
+		{"nerdctl", "version"}, {"crictl", "version"}, {"ctr", "version"}} {
+		if o := lpRun(rt[0], rt[1:]...); o != "" {
+			fmt.Println(rt[0]+":", strings.Split(o, "\n")[0])
+		}
+	}
+
+	sec("Interesting runtime sockets")
+	for _, p := range lpFind("", func(p string, fi os.FileInfo) bool {
+		return strings.Contains(p, "docker.sock") || strings.Contains(p, "containerd.sock") || strings.Contains(p, "crio.sock")
+	}) {
+		fmt.Println(p)
+		c.add(true, "RUNTIME SOCKET: "+p)
+	}
+
+	sec("Any running containers?")
+	cont := 0
+	for _, rt := range [][]string{{"docker", "ps", "--format", "{{.Names}}"}, {"podman", "ps", "--format", "{{.Names}}"},
+		{"nerdctl", "ps", "--format", "{{.Names}}"}, {"crictl", "ps", "-q"}, {"ctr", "-n", "k8s.io", "containers", "list", "-q"}} {
+		if o := lpRun(rt[0], rt[1:]...); o != "" {
+			n := len(strings.Split(o, "\n"))
+			cont += n
+			fmt.Printf("%s: %d\\n", rt[0], n)
+		}
+	}
+	if cont == 0 {
+		fmt.Println("no")
+	}
+}
+
+func lpContainerType() string {
+	if _, err := os.Stat("/.dockerenv"); err == nil {
+		return "docker"
+	}
+	if _, err := os.Stat("/run/.containerenv"); err == nil {
+		return "podman"
+	}
+	if b := lpRead("/run/systemd/container"); b != "" {
+		return b
+	}
+	if b, _ := os.ReadFile("/proc/1/environ"); strings.Contains(string(b), "container=lxc") {
+		return "lxc"
+	}
+	return "unknown"
+}
+
+func lpFind(root string, pred func(string, os.FileInfo) bool) []string {
+	var out []string
+	lpWalk(root, func(p string, fi os.FileInfo) {
+		if pred(p, fi) && !lpExcluded(p) {
+			out = append(out, p)
+		}
+	})
+	return out
+}
+
+func lpExcluded(p string) bool { return false }
