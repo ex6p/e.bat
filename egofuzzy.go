@@ -131,6 +131,17 @@ flags:
 }
 
 func cmdEGofuzzy(args []string) {
+	quiet := false
+	for _, a := range args {
+		if a == "-q" {
+			quiet = true
+		}
+	}
+	if !quiet {
+		fmt.Print(cGreen + gofuzzyLogo + cReset + "\n")
+		fmt.Printf("%se.gofuzzy %s — fast web content fuzzer (FUZZ anywhere)%s\n", cDim, emapVersion, cReset)
+		fmt.Printf("%s-mc/-ms/-mw/-ml/-mr match · -fs/-fw/-fl/-fr filter · -ac auto-calibrate · -t threads · -rate req/s%s\n\n", cDim, cReset)
+	}
 	o := gofuzzyOpts{method: "GET", threads: 50, timeout: 10000, progress: true}
 	for i := 0; i < len(args); i++ {
 		a := args[i]
@@ -299,12 +310,6 @@ func cmdEGofuzzy(args []string) {
 	baseStr := ""
 	if base != nil {
 		baseStr = strings.TrimSuffix(base.String(), "/")
-	}
-
-	if !o.silent {
-		fmt.Print(cGreen + gofuzzyLogo + cReset + "\n")
-		fmt.Printf("%se.gofuzzy %s — fast web content fuzzer (FUZZ anywhere)%s\n", cDim, emapVersion, cReset)
-		fmt.Printf("%s-mc/-ms/-mw/-ml/-mr match · -fs/-fw/-fl/-fr filter · -ac auto-calibrate · -t threads · -rate req/s%s\n\n", cDim, cReset)
 	}
 
 	// auto-calibration: several baseline requests, filter by min/max range
