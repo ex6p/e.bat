@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/sha1"
 	"crypto/tls"
 	"encoding/csv"
 	"encoding/json"
@@ -68,6 +69,8 @@ type gofuzzyOpts struct {
 	calLineMin  int
 	calLineMax  int
 	calStatus   int
+	calHash     string
+	calTokens   map[string]bool
 	rate        int
 	replay      string
 	exts        []string
@@ -351,6 +354,9 @@ func cmdEGofuzzy(args []string) {
 				lines = append(lines, r.NumLines)
 				if o.calStatus == 0 {
 					o.calStatus = r.StatusCode
+				}
+				if o.calHash == "" {
+					o.calHash, o.calTokens = htmlFingerprint(r.Body)
 				}
 			}
 		}
@@ -655,6 +661,12 @@ func gofuzzyFilter(o gofuzzyOpts, r *gfResult, matchRe, filterRe *regexp.Regexp)
 		return false
 	}
 	if o.autoCal {
+		if o.calHash != "" {
+			h, tok := htmlFingerprint(r.Body)
+			if h == o.calHash || jaccard(tok, o.calTokens) >= 0.85 {
+				return false
+			}
+		}
 		if (o.calStatus == 0 || r.StatusCode == o.calStatus) &&
 			r.ContentLength >= o.calSizeMin && r.ContentLength <= o.calSizeMax {
 			return false
@@ -755,4 +767,38 @@ func maxInt(v []int) int {
 func progressActive() bool {
 	fi, err := os.Stdout.Stat()
 	return err == nil && fi.Mode()&os.ModeCharDevice != 0
+}
+
+var htmlTagRe = regexp.MustCompile(`(?s)<[^>]*>`)
+var htmlWSRe = regexp.MustCompile(`\s+`)
+
+func htmlFingerprint(body string) (string, map[string]bool) {
+	if len(body) > 262144 {
+		body = body[:262144]
+	}
+	s := htmlTagRe.ReplaceAllString(body, " ")
+	s = htmlWSRe.ReplaceAllString(strings.ToLower(s), " ")
+	s = strings.TrimSpace(s)
+	tok := map[string]bool{}
+	for _, w := range strings.Fields(s) {
+		tok[w] = true
+	}
+	return fmt.Sprintf("%x", sha1.Sum([]byte(s))), tok
+}
+
+func jaccard(a, b map[string]bool) float64 {
+	if len(a) == 0 || len(b) == 0 {
+		return 0
+	}
+	inter := 0
+	for k := range a {
+		if b[k] {
+			inter++
+		}
+	}
+	union := len(a) + len(b) - inter
+	if union == 0 {
+		return 1
+	}
+	return float64(inter) / float64(union)
 }
