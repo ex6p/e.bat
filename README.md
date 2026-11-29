@@ -18,6 +18,8 @@
 
 `Ctrl+C` · `Ctrl+Z` · `fg` · `vi` · `top` · `su` · `sudo -i`
 
+<img src="terminal.svg" width="100%" alt="e.bat terminal demo">
+
 </div>
 
 ---
@@ -130,6 +132,55 @@ Same engine in the browser. Rectangular, colored, keyboard-friendly.
 │ sh1..shN  │      │ e.pspy        │      │ e.gofuzzy     │      │ files / report│
 └───────────┘      └───────────────┘      └───────────────┘      └───────────────┘
 ```
+
+
+---
+
+## e.bat vs the usual workflow
+
+<table>
+<tr>
+<th></th><th>bare shell</th><th>python pty</th><th>e.bat</th>
+</tr>
+<tr>
+<td><b>Real TTY</b></td>
+<td>no</td><td>manual</td><td><b>yes</b></td>
+</tr>
+<tr>
+<td><b>Detach / reattach</b></td>
+<td>no</td><td>no</td><td><b>Ctrl+G / fg</b></td>
+</tr>
+<tr>
+<td><b>Background jobs</b></td>
+<td>tmux only</td><td>tmux only</td><td><b>built-in</b></td>
+</tr>
+<tr>
+<td><b>Native scan / fuzz / privesc</b></td>
+<td>external</td><td>external</td><td><b>built-in</b></td>
+</tr>
+<tr>
+<td><b>Isolated sessions</b></td>
+<td>no</td><td>no</td><td><b>s1..s9</b></td>
+</tr>
+<tr>
+<td><b>Web UI</b></td>
+<td>no</td><td>no</td><td><b>yes</b></td>
+</tr>
+<tr>
+<td><b>Single static binary</b></td>
+<td>yes</td><td>no</td><td><b>yes</b></td>
+</tr>
+</table>
+
+---
+
+## Toolbelt
+
+<div align="center">
+
+`e.cat` &nbsp; `e.map` &nbsp; `e.ping` &nbsp; `e.pspy` &nbsp; `e.lse` &nbsp; `e.gofuzzy` &nbsp; `e.wget` &nbsp; `e.ford` &nbsp; `catch` &nbsp; `sh1..shN` &nbsp; `use` &nbsp; `run` &nbsp; `jobs` &nbsp; `sessions` &nbsp; `web`
+
+</div>
 
 ---
 
