@@ -20,7 +20,6 @@ type setupItem struct {
 
 var setupItems = []setupItem{
 	{"nmap", "Network scanner — ports/services", "nmap"},
-	{"gobuster", "Directory/file brute force", "gobuster"},
 	{"ffuf", "Web fuzzer", "ffuf"},
 	{"nikto", "Web server scanner", "nikto"},
 	{"sqlmap", "SQL injection tool", "sqlmap"},

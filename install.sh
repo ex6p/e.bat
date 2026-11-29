@@ -3,7 +3,7 @@
 # - detects OS/arch and picks the right release asset
 # - falls back to building from source (go) if no release asset
 # - creates every required directory (~/.local/bin, ~/.e.bat/...)
-# - installs the tools e.bat needs (nmap, gobuster, ... ghidra) via the
+# - installs the tools e.bat needs (nmap, ffuf, ... ghidra) via the
 #   detected package manager, warning (never dying) on failures
 # - supports: --uninstall, --build, --dest <dir>, --no-deps
 set -u
@@ -103,7 +103,7 @@ install_deps() {
   detect_pm
   say "installing e.bat dependencies (failures are warnings, not fatal) ..."
   # tool:preferred-package
-  deps="nmap:nmap gobuster:gobuster ffuf:ffuf nikto:nikto sqlmap:sqlmap \
+  deps="nmap:nmap ffuf:ffuf nikto:nikto sqlmap:sqlmap \
 wpscan:wpscan hydra:hydra john:john hashcat:hashcat binwalk:binwalk \
 exiftool:exiftool nuclei:nuclei"
   for pair in $deps; do
