@@ -230,6 +230,7 @@ func ghostSuggestion(buf string) string {
 func readLine(promptStr string) (string, error) {
 	restore, err := makeRaw()
 	if err != nil {
+		fmt.Print(promptStr)
 		line, rerr := stdin.ReadString('\n')
 		return strings.TrimRight(line, "\r\n"), rerr
 	}
