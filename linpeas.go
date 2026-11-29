@@ -2,7 +2,9 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"io/fs"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 )
 
 // e.linpeas — full local privilege-escalation audit (stdlib only).
@@ -209,10 +212,7 @@ func cmdLinpeas(args []string) {
 		c.add(false, "MODULE: %s", m)
 	}
 
-	sec("cloud")
-	for _, e := range lpCloud() {
-		c.add(true, "CLOUD: %s", e)
-	}
+	lpCloudInfo(c)
 
 	sec("network")
 	for _, n := range lpNetwork() {
@@ -692,21 +692,74 @@ func lpKernelModules() []string {
 	return out
 }
 
-func lpCloud() []string {
-	var out []string
-	for _, e := range os.Environ() {
-		u := strings.ToUpper(e)
-		for _, k := range []string{"AWS_", "AZURE_", "GCP_", "GOOGLE_", "DIGITALOCEAN_", "IBM_", "ALIYUN_", "TENCENT_"} {
-			if strings.HasPrefix(u, k) {
-				out = append(out, e)
-				break
-			}
+func lpCloudInfo(c *lpCtx) {
+	sec := func(n string) { fmt.Printf("\n%s--- %s ---%s\n", cBold, n, cReset) }
+	sec("Cloud")
+	env := os.Environ()
+	joined := strings.Join(env, "\n")
+	checks := []struct {
+		name string
+		yes  bool
+	}{
+		{"GCP Virtual Machine", strings.Contains(joined, "GCE_METADATA_HOST") || lpExists("/sys/class/dmi/id/product_name", "Google")},
+		{"AWS EC2", strings.Contains(joined, "AWS_EXECUTION_ENV") || lpExists("/sys/hypervisor/uuid", "ec2")},
+		{"AWS ECS", os.Getenv("ECS_CONTAINER_METADATA_URI") != ""},
+		{"AWS Lambda", os.Getenv("AWS_LAMBDA_FUNCTION_NAME") != ""},
+		{"Azure VM", os.Getenv("AZURE_INSTANCE_METADATA") != "" || lpExists("/var/lib/waagent", "")},
+		{"DO Droplet", os.Getenv("DIGITALOCEAN") != "" || lpExists("/var/lib/cloud", "")},
+		{"IBM VM", strings.Contains(joined, "IBM_")},
+		{"Aliyun ECS", strings.Contains(joined, "ALIYUN_")},
+		{"Tencent CVM", strings.Contains(joined, "TENCENT_")},
+	}
+	for _, ck := range checks {
+		if ck.yes {
+			fmt.Printf("%s[+] %s%s\n", cRed, ck.name, cReset)
+			c.add(true, "CLOUD: "+ck.name)
 		}
 	}
-	if _, err := os.Stat("/sys/hypervisor/type"); err == nil {
-		out = append(out, "hypervisor: "+lpRead("/sys/hypervisor/type"))
+	if lpExists("/sys/hypervisor/type", "") {
+		fmt.Println("hypervisor:", lpRead("/sys/hypervisor/type"))
 	}
-	return out
+	lpAWSMetadata()
+}
+
+func lpExists(p, contains string) bool {
+	b, err := os.ReadFile(p)
+	if err != nil {
+		return false
+	}
+	return contains == "" || strings.Contains(string(b), contains)
+}
+
+func lpAWSMetadata() {
+	host := "169.254.169.254"
+	client := &http.Client{Timeout: 2 * time.Second}
+	req, _ := http.NewRequest("PUT", "http://"+host+"/latest/api/token", nil)
+	req.Header.Set("X-aws-ec2-metadata-token-ttl-seconds", "21600")
+	resp, err := client.Do(req)
+	if err != nil {
+		return
+	}
+	b, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+	resp.Body.Close()
+	token := strings.TrimSpace(string(b))
+	if token == "" {
+		return
+	}
+	fmt.Println("AWS IMDSv2 reachable")
+	for _, path := range []string{"/latest/meta-data/instance-id", "/latest/meta-data/instance-type", "/latest/meta-data/placement/region", "/latest/meta-data/iam/security-credentials/"} {
+		r, _ := http.NewRequest("GET", "http://"+host+path, nil)
+		r.Header.Set("X-aws-ec2-metadata-token", token)
+		rr, err := client.Do(r)
+		if err != nil {
+			continue
+		}
+		bb, _ := io.ReadAll(io.LimitReader(rr.Body, 8192))
+		rr.Body.Close()
+		if s := strings.TrimSpace(string(bb)); s != "" {
+			fmt.Printf("%s: %s\n", path, s)
+		}
+	}
 }
 
 func lpNetwork() []string {
