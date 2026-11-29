@@ -266,7 +266,11 @@ func cmdInject(args []string) {
 	}
 	info("inject: sent connect to sh%d -> %s:%d", id, ip, port)
 	if c2ListenerDone != nil {
-		<-c2ListenerDone
+		select {
+		case <-c2ListenerDone:
+		case <-time.After(15 * time.Second):
+			info("inject: no client yet; check 'out sh%d' (target may not reach %s:%d)", id, ip, port)
+		}
 	}
 }
 
