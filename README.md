@@ -351,6 +351,7 @@ curl -fsSL https://raw.githubusercontent.com/ex6p/e.bat/main/install.sh | sh
 --build         force build from source
 --dest <dir>    install destination
 --uninstall     remove e.bat
+--yes, -y       no confirmation
 ```
 
 ## Build
