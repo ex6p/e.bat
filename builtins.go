@@ -97,6 +97,8 @@ Offensive helpers:
     flags: -l -p -u -U -z -w <s> -v -n -k -s <src> -4 -6 -N -q -i <f> -o <f>
     clusters: -lvnp4444, -zv host 80 (flags before/after positionals)
   catch <port>                      shorthand for e.cat -l -p <port>
+  e.ford -L [bind:]p:host:port      TCP/UDP port forward
+  e.ford -D [bind:]port             SOCKS5 proxy
   sh | shells                       list connected shells (sh1, sh2, ...)
   shN | fg shN                      attach to shell N (raw; Ctrl+C to socket, Ctrl+G detach)
   out shN                           show shell N output buffer
@@ -226,6 +228,8 @@ CTF:
     флаги: -l -p -u -U -z -w <с> -v -n -k -s <src> -4 -6 -N -q -i <ф> -o <ф>
     склейки: -lvnp4444, -zv host 80 (флаги до/после позиционных)
   catch <порт>                     сокращение для e.cat -l -p <порт>
+  e.ford -L [bind:]p:host:port     TCP/UDP проброс порта
+  e.ford -D [bind:]порт            SOCKS5-прокси
   sh | shells                      список подключённых шеллов (sh1, sh2, ...)
   shN | fg shN                     подключиться к шеллу N (raw; Ctrl+C в сокет, Ctrl+G отцепить)
   out shN                          буфер вывода шелла N
@@ -765,6 +769,8 @@ func dispatch(line string) (handled bool, exit bool) {
 		cmdBash(args)
 	case "e.cat", "ecat":
 		cmdEcat(args)
+	case "e.ford", "eford":
+		cmdEFord(args)
 	case "catch":
 		cmdCatch(args)
 	case "shells":

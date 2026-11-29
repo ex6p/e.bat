@@ -145,7 +145,7 @@ func completionNames() []string {
 		"entropy", "findflag", "revshell", "listen", "upty", "recon", "report",
 		"db", "scope", "proxychains", "alias", "history", "calc", "base",
 		"check", "man", "serve", "update", "notify", "config", "su", "sudo", "msfvenom", "jwt", "crack", "bash", "sh", "shell",
-		"e.cat", "catch", "shells", "send", "push",
+		"e.cat", "catch", "e.ford", "eford", "shells", "send", "push",
 		"e.map", "emap",
 		"e.ping", "eping",
 		"e.gofuzzy", "gofuzzy",
