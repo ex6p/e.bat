@@ -1,0 +1,394 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"sort"
+	"strings"
+)
+
+// errCanceled signals Ctrl+C (cancel the current line, keep the shell alive).
+var errCanceled = errors.New("canceled")
+
+// makeRaw switches the terminal to raw mode; returns a restore func.
+func makeRaw() (restore func(), err error) {
+	noop := func() {}
+	cmd := exec.Command("stty", "-g")
+	cmd.Stdin = os.Stdin
+	out, err := cmd.Output()
+	if err != nil {
+		return noop, err
+	}
+	saved := strings.TrimSpace(string(out))
+	set := exec.Command("stty", "raw", "-echo", "-ixon")
+	set.Stdin = os.Stdin
+	if err := set.Run(); err != nil {
+		return noop, err
+	}
+	return func() {
+		r := exec.Command("stty", saved)
+		r.Stdin = os.Stdin
+		r.Run()
+	}, nil
+}
+
+func readByte() (byte, error) {
+	var b [1]byte
+	n, err := os.Stdin.Read(b[:])
+	if n == 1 {
+		return b[0], nil
+	}
+	return 0, err
+}
+
+// visibleLen returns the printable width of s, ignoring ANSI escape sequences.
+func visibleLen(s string) int {
+	n := 0
+	for i := 0; i < len(s); {
+		if s[i] == 0x1b {
+			i++
+			if i < len(s) && (s[i] == '[' || s[i] == 'O') {
+				i++
+				for i < len(s) && !(s[i] >= '@' && s[i] <= '~') {
+					i++
+				}
+				if i < len(s) {
+					i++
+				}
+			}
+			continue
+		}
+		n++
+		i++
+	}
+	return n
+}
+
+// isCommand reports whether name is a builtin, alias, or installed tool.
+func isCommand(name string) bool {
+	switch name {
+	case "help", "?", "tools", "search", "use", "options", "info", "run", "exploit",
+		"back", "install", "setup", "log", "logs", "save", "load", "sessions", "session", "set", "show",
+		"unset", "cd", "pwd", "workdir", "wd", "which", "ls", "dir", "clear", "cls", "exit", "quit",
+		"b64", "hex", "rot13", "xor", "urlenc", "urldec", "md5", "sha1", "sha256",
+		"entropy", "findflag", "revshell", "listen", "upty", "recon", "report",
+		"db", "scope", "proxychains", "alias", "history", "calc", "base",
+		"check", "man", "serve", "update", "notify", "config", "su", "sudo", "msfvenom", "jwt", "crack", "bash", "sh", "shell", "decomp":
+		return true
+	}
+	if _, ok := aliases[name]; ok {
+		return true
+	}
+	if _, ok := findTool(name); ok {
+		return true
+	}
+	return installed(name)
+}
+
+// highlight colors the first token green when it is a known command (no red).
+func highlight(runes []rune) string {
+	line := string(runes)
+	if line == "" {
+		return ""
+	}
+	// split first token
+	idx := strings.IndexByte(line, ' ')
+	first := line
+	rest := ""
+	if idx >= 0 {
+		first = line[:idx]
+		rest = line[idx:]
+	}
+	col := ""
+	if isCommand(first) {
+		col = cGreen
+	}
+	if col == "" {
+		return first + rest
+	}
+	return col + first + cReset + rest
+}
+
+func completionCandidates(prefix string) []string {
+	set := map[string]bool{}
+	for _, c := range completionNames() {
+		if strings.HasPrefix(c, prefix) {
+			set[c] = true
+		}
+	}
+	// file paths
+	if entries, err := os.ReadDir("."); err == nil {
+		for _, e := range entries {
+			name := e.Name()
+			if strings.HasPrefix(name, prefix) {
+				set[name] = true
+			}
+		}
+	}
+	out := make([]string, 0, len(set))
+	for c := range set {
+		out = append(out, c)
+	}
+	sort.Strings(out)
+	return out
+}
+
+func completionNames() []string {
+	names := []string{
+		"help", "tools", "search", "use", "options", "info", "run", "exploit", "back",
+		"install", "setup", "log", "logs", "save", "load", "sessions", "set", "show", "unset",
+		"cd", "pwd", "workdir", "wd", "which", "ls", "dir", "clear", "exit", "quit",
+		"b64", "hex", "rot13", "xor", "urlenc", "urldec", "md5", "sha1", "sha256",
+		"entropy", "findflag", "revshell", "listen", "upty", "recon", "report",
+		"db", "scope", "proxychains", "alias", "history", "calc", "base",
+		"check", "man", "serve", "update", "notify", "config", "su", "sudo", "msfvenom", "jwt", "crack", "bash", "sh", "shell",
+		"e.cat", "catch", "shells", "send", "inject", "push",
+		"e.map", "emap",
+		"e.ping", "eping",
+		"e.gofuzzy", "gofuzzy",
+	}
+	for k := range aliases {
+		names = append(names, k)
+	}
+	for _, c := range Registry {
+		names = append(names, strings.ToLower(c.Name))
+		for _, t := range c.Tools {
+			names = append(names, t.Name)
+			names = append(names, strings.ToLower(c.Name)+"/"+t.Name)
+		}
+	}
+	return names
+}
+
+// pathSuggestion returns the remainder to complete a filesystem path prefix.
+func pathSuggestion(prefix string) string {
+	i := strings.LastIndexByte(prefix, '/')
+	if i < 0 {
+		return ""
+	}
+	dir := prefix[:i+1]
+	base := prefix[i+1:]
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return ""
+	}
+	var matches []string
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), base) {
+			matches = append(matches, e.Name())
+		}
+	}
+	if len(matches) == 0 {
+		return ""
+	}
+	if len(matches) == 1 {
+		return matches[0][len(base):]
+	}
+	cp := matches[0]
+	for _, m := range matches[1:] {
+		for !strings.HasPrefix(m, cp) && len(cp) > 0 {
+			cp = cp[:len(cp)-1]
+		}
+	}
+	if len(cp) <= len(base) {
+		return ""
+	}
+	return cp[len(base):]
+}
+
+// ghostSuggestion returns the fish-style remainder for the current buffer.
+func ghostSuggestion(buf string) string {
+	if buf == "" {
+		return ""
+	}
+	for i := len(history) - 1; i >= 0; i-- {
+		if h := history[i]; strings.HasPrefix(h, buf) && len(h) > len(buf) {
+			return h[len(buf):]
+		}
+	}
+	if strings.Contains(buf, "/") {
+		if s := pathSuggestion(buf); s != "" {
+			return s
+		}
+	}
+	prefix := buf
+	if lt := strings.LastIndexByte(buf, ' '); lt >= 0 {
+		prefix = buf[lt+1:]
+	}
+	if cands := completionCandidates(prefix); len(cands) == 1 && cands[0] != prefix {
+		return cands[0][len(prefix):]
+	}
+	return ""
+}
+
+// readLine is the raw-mode line editor with history, completion and highlight.
+// Falls back to plain input when stdin is not a tty.
+func readLine(promptStr string) (string, error) {
+	restore, err := makeRaw()
+	if err != nil {
+		line, rerr := stdin.ReadString('\n')
+		return strings.TrimRight(line, "\r\n"), rerr
+	}
+	defer restore()
+
+	var buf []rune
+	pos := 0
+	histIdx := len(history)
+	var saved string
+
+	pv := visibleLen(promptStr)
+
+	render := func() {
+		var out strings.Builder
+		out.WriteString("\r\033[K")
+		out.WriteString(promptStr)
+		out.WriteString(highlight(buf))
+		if pos == len(buf) {
+			if sug := ghostSuggestion(string(buf)); sug != "" {
+				out.WriteString(cDim + sug + cReset)
+			}
+		}
+		col := pv + pos + 1
+		fmt.Fprintf(&out, "\033[%dG", col)
+		fmt.Print(out.String())
+	}
+
+	insert := func(r rune) {
+		buf = append(buf, 0)
+		copy(buf[pos+1:], buf[pos:])
+		buf[pos] = r
+		pos++
+	}
+
+	render()
+	for {
+		b, err := readByte()
+		if err != nil {
+			fmt.Print("\r\033[K")
+			return string(buf), err
+		}
+		switch b {
+		case '\r', '\n':
+			fmt.Print("\r\033[K" + promptStr + string(buf) + "\r\n")
+			return string(buf), nil
+		case 0x03: // Ctrl+C
+			fmt.Print("\r\033[K" + promptStr + "\r\n")
+			return "", errCanceled
+		case 0x04: // Ctrl+D
+			if len(buf) == 0 {
+				fmt.Print("\r\033[K\r\n")
+				return "", io.EOF
+			}
+			if pos < len(buf) {
+				buf = append(buf[:pos], buf[pos+1:]...)
+				render()
+			}
+		case 0x7f, 0x08: // Backspace
+			if pos > 0 {
+				buf = append(buf[:pos-1], buf[pos:]...)
+				pos--
+				render()
+			}
+		case 0x01: // Ctrl+A
+			pos = 0
+			render()
+		case 0x05: // Ctrl+E
+			pos = len(buf)
+			render()
+		case 0x15: // Ctrl+U
+			buf = buf[pos:]
+			pos = 0
+			render()
+		case 0x0b: // Ctrl+K
+			buf = buf[:pos]
+			render()
+		case '\t': // completion
+			cur := string(buf)
+			lt := strings.LastIndexByte(cur, ' ')
+			prefix := cur
+			head := ""
+			if lt >= 0 {
+				head = cur[:lt+1]
+				prefix = cur[lt+1:]
+			}
+			cands := completionCandidates(prefix)
+			if len(cands) == 1 {
+				buf = []rune(head + cands[0])
+				pos = len(buf)
+				render()
+			} else if len(cands) > 1 {
+				fmt.Print("\r\033[K" + promptStr + string(buf) + "\r\n")
+				fmt.Print(cDim + "  " + strings.Join(cands, "  ") + cReset + "\r\n")
+				render()
+			}
+		case 0x1b: // escape sequence
+			b2, e2 := readByte()
+			if e2 != nil {
+				break
+			}
+			if b2 == '[' || b2 == 'O' {
+				b3, e3 := readByte()
+				if e3 != nil {
+					break
+				}
+				switch b3 {
+				case 'A': // up
+					if histIdx > 0 {
+						if histIdx == len(history) {
+							saved = string(buf)
+						}
+						histIdx--
+						buf = []rune(history[histIdx])
+						pos = len(buf)
+						render()
+					}
+				case 'B': // down
+					if histIdx < len(history) {
+						histIdx++
+						if histIdx == len(history) {
+							buf = []rune(saved)
+						} else {
+							buf = []rune(history[histIdx])
+						}
+						pos = len(buf)
+						render()
+					}
+				case 'C': // right: accept ghost suggestion at end, else move
+					if pos < len(buf) {
+						pos++
+						render()
+					} else if sug := ghostSuggestion(string(buf)); sug != "" {
+						buf = append(buf, []rune(sug)...)
+						pos = len(buf)
+						render()
+					}
+				case 'D': // left
+					if pos > 0 {
+						pos--
+						render()
+					}
+				case 'H': // home
+					pos = 0
+					render()
+				case 'F': // end
+					pos = len(buf)
+					render()
+				case '3': // delete
+					readByte() // '~'
+					if pos < len(buf) {
+						buf = append(buf[:pos], buf[pos+1:]...)
+						render()
+					}
+				}
+			}
+		default:
+			if b >= 32 && b < 127 {
+				insert(rune(b))
+				render()
+			}
+		}
+	}
+}
