@@ -269,6 +269,34 @@ func ghostSuggestion(buf string) string {
 	return ""
 }
 
+func menuLabel(s string, max int) string {
+	if max <= 0 {
+		return ""
+	}
+	if visibleLen(s) <= max {
+		return s
+	}
+	if i := strings.LastIndexByte(s, '/'); i >= 0 && i+1 < len(s) {
+		base := s[i+1:]
+		dir := s[:i+1]
+		if visibleLen(base) <= max {
+			keep := max - visibleLen(base)
+			if keep < 3 {
+				keep = 3
+			}
+			return dir[len(dir)-keep:] + base
+		}
+		if max <= 1 {
+			return "…"
+		}
+		return "…" + base[len(base)-max+1:]
+	}
+	if max <= 1 {
+		return "…"
+	}
+	return "…" + s[len(s)-max+1:]
+}
+
 func truncateRunes(s string, n int) string {
 	if n <= 0 {
 		return ""
@@ -332,7 +360,16 @@ func readLine(promptStr string) (string, error) {
 		}
 		if menuOpen && len(menuItems) > 0 {
 			n := len(menuItems)
-			const cell = 30
+			cell := 30
+			maxW := 0
+			for _, it := range menuItems {
+				if w := visibleLen(it); w > maxW {
+					maxW = w
+				}
+			}
+			if maxW+3 > cell && maxW+3 <= 50 {
+				cell = maxW + 3
+			}
 			cols := menuW / cell
 			if cols < 1 {
 				cols = 1
@@ -369,10 +406,7 @@ func readLine(promptStr string) (string, error) {
 					if i >= n {
 						break
 					}
-					it := menuItems[i]
-					if visibleLen(it) > cell-3 {
-						it = truncateRunes(it, cell-3)
-					}
+					it := menuLabel(menuItems[i], cell-3)
 					if i == menuIdx {
 						out.WriteString(cCyan + cBold + "❯ " + it + cReset)
 					} else {
