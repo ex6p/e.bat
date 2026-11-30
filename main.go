@@ -213,6 +213,7 @@ func main() {
 		runCmd   string
 		lseFlg   bool
 		pspyFlg  bool
+		genDocs  bool
 	)
 	flag.BoolVar(&showVer, "version", false, "print version")
 	flag.BoolVar(&showVer, "v", false, "print version (short)")
@@ -225,6 +226,7 @@ func main() {
 	flag.StringVar(&runCmd, "run", "", "internal: run one command line and exit")
 	flag.BoolVar(&lseFlg, "lse", false, "run Linux Smart Enumeration and exit")
 	flag.BoolVar(&pspyFlg, "pspy", false, "monitor processes and exit")
+	flag.BoolVar(&genDocs, "gen-docs", false, "generate docs/tools.json from the registry")
 	flag.Parse()
 
 	loadConfig()
@@ -249,6 +251,10 @@ func main() {
 		cmdLSE(nil)
 	case pspyFlg:
 		cmdPspy(nil)
+	case genDocs:
+		if err := generateDocs("docs/tools.json"); err != nil {
+			errp("%v", err)
+		}
 	case runCmd != "":
 		initDefaults()
 		loadAliases()

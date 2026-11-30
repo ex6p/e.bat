@@ -1,0 +1,1125 @@
+[
+  {
+    "category": "Information Gathering",
+    "tools": [
+      {
+        "name": "nmap",
+        "cmd": "nmap",
+        "desc": "Port and host scanner",
+        "params": [
+          {
+            "name": "rhosts",
+            "desc": "Target IP/network",
+            "required": true
+          },
+          {
+            "name": "ports",
+            "flag": "-p",
+            "desc": "Port range",
+            "default": "1-1000"
+          },
+          {
+            "name": "output",
+            "flag": "-oA",
+            "desc": "Output base name"
+          }
+        ]
+      },
+      {
+        "name": "masscan",
+        "cmd": "masscan",
+        "desc": "Fast port scanner"
+      },
+      {
+        "name": "rustscan",
+        "cmd": "rustscan",
+        "desc": "Fast port scanner (Rust)"
+      },
+      {
+        "name": "whatweb",
+        "cmd": "whatweb",
+        "desc": "Web technology detection",
+        "params": [
+          {
+            "name": "url",
+            "desc": "Target URL",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "sublist3r",
+        "cmd": "sublist3r",
+        "desc": "Subdomain enumeration"
+      },
+      {
+        "name": "theharvester",
+        "cmd": "theharvester",
+        "desc": "OSINT emails/subdomains"
+      },
+      {
+        "name": "dnsrecon",
+        "cmd": "dnsrecon",
+        "desc": "DNS enumeration"
+      },
+      {
+        "name": "whois",
+        "cmd": "whois",
+        "desc": "WHOIS lookup",
+        "params": [
+          {
+            "name": "domain",
+            "desc": "Domain",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "dig",
+        "cmd": "dig",
+        "desc": "DNS queries",
+        "params": [
+          {
+            "name": "domain",
+            "desc": "Domain",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "amass",
+        "cmd": "amass",
+        "desc": "OWASP subdomain enumeration",
+        "params": [
+          {
+            "name": "domain",
+            "desc": "Domain",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "subfinder",
+        "cmd": "subfinder",
+        "desc": "Passive subdomain finder",
+        "params": [
+          {
+            "name": "domain",
+            "desc": "Domain",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "fierce",
+        "cmd": "fierce",
+        "desc": "DNS reconnaissance",
+        "params": [
+          {
+            "name": "domain",
+            "desc": "Domain",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "dnsmap",
+        "cmd": "dnsmap",
+        "desc": "DNS brute force",
+        "params": [
+          {
+            "name": "domain",
+            "desc": "Domain",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "enum4linux",
+        "cmd": "enum4linux",
+        "desc": "SMB/NetBIOS enumeration",
+        "params": [
+          {
+            "name": "target",
+            "desc": "Target host",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "snmpwalk",
+        "cmd": "snmpwalk",
+        "desc": "SNMP enumeration",
+        "params": [
+          {
+            "name": "target",
+            "desc": "Target host",
+            "required": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "category": "Web",
+    "tools": [
+      {
+        "name": "sqlmap",
+        "cmd": "sqlmap",
+        "desc": "Automated SQL injection",
+        "params": [
+          {
+            "name": "url",
+            "flag": "-u",
+            "desc": "Target URL with parameter",
+            "required": true
+          },
+          {
+            "name": "dbs",
+            "flag": "--dbs",
+            "desc": "Enumerate databases",
+            "default": "1"
+          }
+        ]
+      },
+      {
+        "name": "nikto",
+        "cmd": "nikto",
+        "desc": "Web server scanner",
+        "params": [
+          {
+            "name": "host",
+            "flag": "-h",
+            "desc": "Target host",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "wpscan",
+        "cmd": "wpscan",
+        "desc": "WordPress scanner",
+        "params": [
+          {
+            "name": "url",
+            "flag": "--url",
+            "desc": "Target URL",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "gobuster",
+        "cmd": "gobuster",
+        "desc": "Path/DNS/vhost brute force",
+        "params": [
+          {
+            "name": "url",
+            "flag": "-u",
+            "desc": "Target URL",
+            "required": true
+          },
+          {
+            "name": "wordlist",
+            "flag": "-w",
+            "desc": "Wordlist path",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "ffuf",
+        "cmd": "ffuf",
+        "desc": "Web endpoint fuzzing"
+      },
+      {
+        "name": "wfuzz",
+        "cmd": "wfuzz",
+        "desc": "Web fuzzing"
+      },
+      {
+        "name": "dirb",
+        "cmd": "dirb",
+        "desc": "Directory brute force"
+      },
+      {
+        "name": "nuclei",
+        "cmd": "nuclei",
+        "desc": "Template-based vuln scanner"
+      },
+      {
+        "name": "dirsearch",
+        "cmd": "dirsearch",
+        "desc": "Directory brute force",
+        "params": [
+          {
+            "name": "url",
+            "flag": "-u",
+            "desc": "Target URL",
+            "required": true
+          },
+          {
+            "name": "wordlist",
+            "flag": "-w",
+            "desc": "Wordlist path",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "feroxbuster",
+        "cmd": "feroxbuster",
+        "desc": "Recursive content discovery",
+        "params": [
+          {
+            "name": "url",
+            "flag": "-u",
+            "desc": "Target URL",
+            "required": true
+          },
+          {
+            "name": "wordlist",
+            "flag": "-w",
+            "desc": "Wordlist path",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "katana",
+        "cmd": "katana",
+        "desc": "Web crawler",
+        "params": [
+          {
+            "name": "url",
+            "flag": "-u",
+            "desc": "Target URL",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "httpx",
+        "cmd": "httpx",
+        "desc": "HTTP prober",
+        "params": [
+          {
+            "name": "url",
+            "flag": "-u",
+            "desc": "Target URL",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "commix",
+        "cmd": "commix",
+        "desc": "Command injection finder",
+        "params": [
+          {
+            "name": "url",
+            "flag": "--url",
+            "desc": "Target URL",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "joomscan",
+        "cmd": "joomscan",
+        "desc": "Joomla scanner",
+        "params": [
+          {
+            "name": "url",
+            "flag": "-u",
+            "desc": "Target URL",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "droopescan",
+        "cmd": "droopescan",
+        "desc": "Drupal scanner",
+        "params": [
+          {
+            "name": "url",
+            "flag": "-u",
+            "desc": "Target URL",
+            "required": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "category": "Cracking",
+    "tools": [
+      {
+        "name": "john",
+        "cmd": "john",
+        "desc": "John the Ripper"
+      },
+      {
+        "name": "hashcat",
+        "cmd": "hashcat",
+        "desc": "GPU hash cracker",
+        "params": [
+          {
+            "name": "hash",
+            "desc": "Hash file",
+            "required": true
+          },
+          {
+            "name": "wordlist",
+            "desc": "Wordlist path",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "hydra",
+        "cmd": "hydra",
+        "desc": "Online login brute force",
+        "params": [
+          {
+            "name": "user",
+            "flag": "-l",
+            "desc": "Username or user list",
+            "required": true
+          },
+          {
+            "name": "pass",
+            "flag": "-P",
+            "desc": "Password or pass list",
+            "required": true
+          },
+          {
+            "name": "proto",
+            "desc": "Protocol (ssh, ftp...)",
+            "default": "ssh"
+          },
+          {
+            "name": "target",
+            "desc": "host or host:port",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "medusa",
+        "cmd": "medusa",
+        "desc": "Parallel brute force"
+      },
+      {
+        "name": "crunch",
+        "cmd": "crunch",
+        "desc": "Wordlist generator"
+      },
+      {
+        "name": "hashid",
+        "cmd": "hashid",
+        "desc": "Hash type identification"
+      },
+      {
+        "name": "cewl",
+        "cmd": "cewl",
+        "desc": "Custom wordlist from site",
+        "params": [
+          {
+            "name": "url",
+            "desc": "Target URL",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "cupp",
+        "cmd": "cupp",
+        "desc": "User password profiler"
+      },
+      {
+        "name": "princeprocessor",
+        "cmd": "princeprocessor",
+        "desc": "PRINCE wordlist expansion"
+      }
+    ]
+  },
+  {
+    "category": "Forensics",
+    "tools": [
+      {
+        "name": "binwalk",
+        "cmd": "binwalk",
+        "desc": "Firmware/file analysis",
+        "params": [
+          {
+            "name": "file",
+            "desc": "Input file",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "exiftool",
+        "cmd": "exiftool",
+        "desc": "File metadata",
+        "params": [
+          {
+            "name": "file",
+            "desc": "Input file",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "foremost",
+        "cmd": "foremost",
+        "desc": "File carving"
+      },
+      {
+        "name": "scalpel",
+        "cmd": "scalpel",
+        "desc": "File carving"
+      },
+      {
+        "name": "extundelete",
+        "cmd": "extundelete",
+        "desc": "Undelete files"
+      },
+      {
+        "name": "volatility",
+        "cmd": "volatility",
+        "desc": "Memory dump analysis"
+      },
+      {
+        "name": "strings",
+        "cmd": "strings",
+        "desc": "Extract printable strings"
+      },
+      {
+        "name": "testdisk",
+        "cmd": "testdisk",
+        "desc": "Partition recovery"
+      },
+      {
+        "name": "photorec",
+        "cmd": "photorec",
+        "desc": "File carving"
+      },
+      {
+        "name": "bulk_extractor",
+        "cmd": "bulk_extractor",
+        "desc": "Bulk feature extraction",
+        "params": [
+          {
+            "name": "file",
+            "desc": "Input image/file",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "hashdeep",
+        "cmd": "hashdeep",
+        "desc": "Recursive hashing",
+        "params": [
+          {
+            "name": "dir",
+            "desc": "Directory",
+            "required": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "category": "Steganography",
+    "tools": [
+      {
+        "name": "steghide",
+        "cmd": "steghide",
+        "desc": "Hide/extract in images",
+        "params": [
+          {
+            "name": "file",
+            "flag": "-sf",
+            "desc": "Image file",
+            "required": true
+          },
+          {
+            "name": "pass",
+            "flag": "-p",
+            "desc": "Passphrase"
+          },
+          {
+            "name": "extract",
+            "flag": "-xf",
+            "desc": "Output file for extracted data"
+          }
+        ]
+      },
+      {
+        "name": "zsteg",
+        "cmd": "zsteg",
+        "desc": "PNG/BMP stego detection"
+      },
+      {
+        "name": "stegcracker",
+        "cmd": "stegcracker",
+        "desc": "Steghide passphrase brute force"
+      },
+      {
+        "name": "outguess",
+        "cmd": "outguess",
+        "desc": "JPEG stego"
+      },
+      {
+        "name": "stegsolve",
+        "cmd": "stegsolve",
+        "desc": "Stego solver (GUI)"
+      }
+    ]
+  },
+  {
+    "category": "Reversing",
+    "tools": [
+      {
+        "name": "gdb",
+        "cmd": "gdb",
+        "desc": "GNU debugger",
+        "params": [
+          {
+            "name": "bin",
+            "desc": "Binary to debug",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "radare2",
+        "cmd": "radare2",
+        "desc": "Reverse engineering framework"
+      },
+      {
+        "name": "r2",
+        "cmd": "r2",
+        "desc": "radare2 alias"
+      },
+      {
+        "name": "objdump",
+        "cmd": "objdump",
+        "desc": "Disassembler"
+      },
+      {
+        "name": "readelf",
+        "cmd": "readelf",
+        "desc": "ELF header info"
+      },
+      {
+        "name": "nm",
+        "cmd": "nm",
+        "desc": "List symbols"
+      },
+      {
+        "name": "ltrace",
+        "cmd": "ltrace",
+        "desc": "Library call tracer"
+      },
+      {
+        "name": "strace",
+        "cmd": "strace",
+        "desc": "Syscall tracer"
+      },
+      {
+        "name": "ghidra",
+        "cmd": "ghidra",
+        "desc": "Reverse engineering (GUI)"
+      },
+      {
+        "name": "checksec",
+        "cmd": "checksec",
+        "desc": "ELF hardening check",
+        "params": [
+          {
+            "name": "bin",
+            "flag": "--file",
+            "desc": "Binary",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "ropper",
+        "cmd": "ropper",
+        "desc": "ROP gadget finder",
+        "params": [
+          {
+            "name": "bin",
+            "flag": "-f",
+            "desc": "Binary",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "one_gadget",
+        "cmd": "one_gadget",
+        "desc": "Find execve gadgets",
+        "params": [
+          {
+            "name": "bin",
+            "desc": "libc binary",
+            "required": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "category": "Network",
+    "tools": [
+      {
+        "name": "nc",
+        "cmd": "nc",
+        "desc": "Netcat",
+        "params": [
+          {
+            "name": "host",
+            "desc": "Target host",
+            "required": true
+          },
+          {
+            "name": "port",
+            "desc": "Target port",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "ncat",
+        "cmd": "ncat",
+        "desc": "Nmap netcat"
+      },
+      {
+        "name": "socat",
+        "cmd": "socat",
+        "desc": "Socket relay"
+      },
+      {
+        "name": "tcpdump",
+        "cmd": "tcpdump",
+        "desc": "Packet capture"
+      },
+      {
+        "name": "wireshark",
+        "cmd": "wireshark",
+        "desc": "Traffic analyzer (GUI)"
+      },
+      {
+        "name": "responder",
+        "cmd": "responder",
+        "desc": "LLMNR/NBT-NS poisoning"
+      },
+      {
+        "name": "bettercap",
+        "cmd": "bettercap",
+        "desc": "MITM framework"
+      },
+      {
+        "name": "arpspoof",
+        "cmd": "arpspoof",
+        "desc": "ARP spoofing",
+        "params": [
+          {
+            "name": "iface",
+            "flag": "-i",
+            "desc": "Interface",
+            "required": true
+          },
+          {
+            "name": "target",
+            "desc": "Target host",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "ettercap",
+        "cmd": "ettercap",
+        "desc": "MITM suite",
+        "params": [
+          {
+            "name": "iface",
+            "flag": "-i",
+            "desc": "Interface",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "mitmproxy",
+        "cmd": "mitmproxy",
+        "desc": "Interactive MITM proxy"
+      }
+    ]
+  },
+  {
+    "category": "Active Directory",
+    "tools": [
+      {
+        "name": "ldapsearch",
+        "cmd": "ldapsearch",
+        "desc": "LDAP queries",
+        "params": [
+          {
+            "name": "target",
+            "flag": "-H",
+            "desc": "ldap://host",
+            "required": true
+          },
+          {
+            "name": "base",
+            "flag": "-b",
+            "desc": "Base DN",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "rpcclient",
+        "cmd": "rpcclient",
+        "desc": "MSRPC client",
+        "params": [
+          {
+            "name": "target",
+            "desc": "Target host",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "smbclient",
+        "cmd": "smbclient",
+        "desc": "SMB client",
+        "params": [
+          {
+            "name": "target",
+            "desc": "//host/share",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "kerbrute",
+        "cmd": "kerbrute",
+        "desc": "Kerberos user enum",
+        "params": [
+          {
+            "name": "domain",
+            "flag": "-d",
+            "desc": "Domain",
+            "required": true
+          },
+          {
+            "name": "dc",
+            "flag": "--dc",
+            "desc": "DC host",
+            "required": true
+          },
+          {
+            "name": "users",
+            "desc": "User list",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "secretsdump",
+        "cmd": "secretsdump.py",
+        "desc": "Dump SAM/LSASS secrets",
+        "params": [
+          {
+            "name": "target",
+            "desc": "user@host",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "bloodhound",
+        "cmd": "bloodhound-python",
+        "desc": "BloodHound collector",
+        "params": [
+          {
+            "name": "user",
+            "flag": "-u",
+            "desc": "Username",
+            "required": true
+          },
+          {
+            "name": "pass",
+            "flag": "-p",
+            "desc": "Password",
+            "required": true
+          },
+          {
+            "name": "domain",
+            "flag": "-d",
+            "desc": "Domain",
+            "required": true
+          },
+          {
+            "name": "dc",
+            "flag": "-ns",
+            "desc": "DC nameserver",
+            "required": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "category": "Wireless",
+    "tools": [
+      {
+        "name": "aircrack-ng",
+        "cmd": "aircrack-ng",
+        "desc": "WEP/WPA cracking",
+        "params": [
+          {
+            "name": "cap",
+            "desc": "Capture file",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "airodump-ng",
+        "cmd": "airodump-ng",
+        "desc": "Wireless capture",
+        "params": [
+          {
+            "name": "iface",
+            "desc": "Interface",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "reaver",
+        "cmd": "reaver",
+        "desc": "WPS brute force",
+        "params": [
+          {
+            "name": "iface",
+            "flag": "-i",
+            "desc": "Interface",
+            "required": true
+          },
+          {
+            "name": "bssid",
+            "flag": "-b",
+            "desc": "BSSID",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "wifite",
+        "cmd": "wifite",
+        "desc": "Automated wireless cracking"
+      },
+      {
+        "name": "kismet",
+        "cmd": "kismet",
+        "desc": "Wireless detection (GUI)"
+      }
+    ]
+  },
+  {
+    "category": "Cloud",
+    "tools": [
+      {
+        "name": "aws",
+        "cmd": "aws",
+        "desc": "AWS CLI"
+      },
+      {
+        "name": "az",
+        "cmd": "az",
+        "desc": "Azure CLI"
+      },
+      {
+        "name": "gcloud",
+        "cmd": "gcloud",
+        "desc": "GCP CLI"
+      },
+      {
+        "name": "s3scanner",
+        "cmd": "s3scanner",
+        "desc": "S3 bucket scanner",
+        "params": [
+          {
+            "name": "bucket",
+            "desc": "Bucket name",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "cloud_enum",
+        "cmd": "cloud_enum",
+        "desc": "Cloud asset enumeration",
+        "params": [
+          {
+            "name": "keyword",
+            "flag": "-k",
+            "desc": "Keyword",
+            "required": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "category": "Tunneling",
+    "tools": [
+      {
+        "name": "chisel",
+        "cmd": "chisel",
+        "desc": "Fast TCP/UDP tunnel"
+      },
+      {
+        "name": "sshuttle",
+        "cmd": "sshuttle",
+        "desc": "SSH VPN",
+        "params": [
+          {
+            "name": "host",
+            "flag": "-r",
+            "desc": "user@host",
+            "required": true
+          },
+          {
+            "name": "cidr",
+            "desc": "CIDR to route",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "ligolo",
+        "cmd": "ligolo",
+        "desc": "Reverse tunnel"
+      },
+      {
+        "name": "frpc",
+        "cmd": "frpc",
+        "desc": "FRP client"
+      }
+    ]
+  },
+  {
+    "category": "OSINT",
+    "tools": [
+      {
+        "name": "sherlock",
+        "cmd": "sherlock",
+        "desc": "Username OSINT",
+        "params": [
+          {
+            "name": "user",
+            "desc": "Username",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "maigret",
+        "cmd": "maigret",
+        "desc": "Username OSINT (deep)",
+        "params": [
+          {
+            "name": "user",
+            "desc": "Username",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "shodan",
+        "cmd": "shodan",
+        "desc": "Shodan CLI",
+        "params": [
+          {
+            "name": "ip",
+            "desc": "IP or query",
+            "required": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "category": "Mobile",
+    "tools": [
+      {
+        "name": "adb",
+        "cmd": "adb",
+        "desc": "Android debug bridge"
+      },
+      {
+        "name": "apktool",
+        "cmd": "apktool",
+        "desc": "APK reverse engineering",
+        "params": [
+          {
+            "name": "apk",
+            "flag": "d",
+            "desc": "APK file",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "jadx",
+        "cmd": "jadx",
+        "desc": "APK decompiler",
+        "params": [
+          {
+            "name": "apk",
+            "desc": "APK file",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "frida",
+        "cmd": "frida",
+        "desc": "Dynamic instrumentation",
+        "params": [
+          {
+            "name": "app",
+            "flag": "-U",
+            "desc": "App/package",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "objection",
+        "cmd": "objection",
+        "desc": "Runtime mobile explore",
+        "params": [
+          {
+            "name": "app",
+            "flag": "-g",
+            "desc": "App/package",
+            "required": true
+          }
+        ]
+      }
+    ]
+  }
+]

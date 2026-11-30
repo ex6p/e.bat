@@ -53,6 +53,7 @@ func loadModule(m Module) {
 		}
 	}
 	info("module %s loaded. Type 'options' to review, 'run' to execute.", m.Path)
+	info("docs: %s", toolDocsURL(moduleShortName(m.Path)))
 	cmdOptions()
 }
 
@@ -79,6 +80,7 @@ func runModule(m *Module) {
 	}
 	line := expandTemplate(m.Cmd)
 	fmt.Printf("%s[ run ]%s %s\n\n", cBold+cGreen, cReset, cDim+line+cReset)
+	info("docs: %s", toolDocsURL(moduleShortName(m.Path)))
 	if err := runLine(line); err != nil {
 		if msg := formatErr(err); msg != "" {
 			errp("%s", msg)

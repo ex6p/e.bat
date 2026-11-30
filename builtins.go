@@ -484,6 +484,7 @@ func cmdUse(args []string) {
 		}
 	}
 	info("module %s loaded. Type 'options' to review, 'run' to execute.", t.Name)
+	info("docs: %s", toolDocsURL(t.Name))
 	cmdOptions()
 }
 
@@ -581,6 +582,7 @@ func cmdRun() {
 	}
 	line := buildModuleCmd(*current)
 	fmt.Printf("%s[ run ]%s %s\n\n", cBold+cGreen, cReset, cDim+line+cReset)
+	info("docs: %s", toolDocsURL(current.Name))
 	if err := runLine(line); err != nil {
 		if msg := formatErr(err); msg != "" {
 			errp("%s", msg)
