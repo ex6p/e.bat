@@ -2,24 +2,15 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
+	"html"
 	"os"
 	"strings"
 )
 
 // toolDocsURL returns the public documentation URL for a tool.
 func toolDocsURL(name string) string {
-	slug := strings.ToLower(strings.TrimSpace(name))
-	slug = strings.Map(func(r rune) rune {
-		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
-			return r
-		}
-		return '-'
-	}, slug)
-	for strings.Contains(slug, "--") {
-		slug = strings.ReplaceAll(slug, "--", "-")
-	}
-	slug = strings.Trim(slug, "-")
-	return "https://ex6p.github.io/e.bat/#tool-" + slug
+	return "https://ex6p.github.io/e.bat/#tool-" + toolSlug(name)
 }
 
 type docsParam struct {
@@ -114,5 +105,85 @@ func generateDocs(path string) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, b, 0o644)
+	if err := os.WriteFile(path, b, 0o644); err != nil {
+		return err
+	}
+	return writeDocsFragment(out)
+}
+
+// writeDocsFragment renders a static tool list into docs/index.html so the
+// documentation works without fetch() (and on file://).
+func writeDocsFragment(cats []docsCategory) error {
+	const startMark = "<!--TOOLS_LIST_START-->"
+	const endMark = "<!--TOOLS_LIST_END-->"
+	var b strings.Builder
+	b.WriteString(`<div id="tool-docs-list" class="tool-grid">`)
+	for _, c := range cats {
+		b.WriteString("\n<h3 class=\"tool-cat\">" + html.EscapeString(c.Category) + "</h3>\n<div class=\"grid\">")
+		for _, t := range c.Tools {
+			slug := toolSlug(t.Name)
+			b.WriteString("\n<article class=\"card tool-card\" id=\"tool-" + slug + "\">")
+			b.WriteString("<h4>" + html.EscapeString(t.Name) + "</h4>")
+			if t.Desc != "" {
+				b.WriteString("<p class=\"dim\">" + html.EscapeString(t.Desc) + "</p>")
+			}
+			if t.Cmd != "" {
+				b.WriteString("<div class=\"cmd\"><code>" + html.EscapeString(t.Cmd) + "</code></div>")
+			}
+			if len(t.Params) > 0 {
+				b.WriteString("<ul class=\"params\">")
+				for _, p := range t.Params {
+					name := p.Name
+					if p.Flag != "" {
+						name = p.Flag + " " + p.Name
+					}
+					b.WriteString("<li><code>" + html.EscapeString(name) + "</code>")
+					if p.Desc != "" {
+						b.WriteString("<span class=\"dim\"> — " + html.EscapeString(p.Desc) + "</span>")
+					}
+					if p.Default != "" {
+						b.WriteString("<span class=\"dim\"> (default " + html.EscapeString(p.Default) + ")</span>")
+					}
+					if p.Required {
+						b.WriteString("<span class=\"req\"> required</span>")
+					}
+					b.WriteString("</li>")
+				}
+				b.WriteString("</ul>")
+			}
+			b.WriteString("<a class=\"btn ghost\" href=\"#tool-" + slug + "\">Open docs</a>")
+			b.WriteString("</article>")
+		}
+		b.WriteString("</div>")
+	}
+	b.WriteString("</div>")
+	frag := startMark + "\n" + b.String() + "\n" + endMark
+
+	path := "docs/index.html"
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	str := string(data)
+	i := strings.Index(str, startMark)
+	j := strings.Index(str, endMark)
+	if i < 0 || j < 0 || j < i {
+		return fmt.Errorf("docs/index.html missing TOOLS_LIST markers")
+	}
+	str = str[:i] + frag + str[j+len(endMark):]
+	return os.WriteFile(path, []byte(str), 0o644)
+}
+
+func toolSlug(name string) string {
+	slug := strings.ToLower(strings.TrimSpace(name))
+	slug = strings.Map(func(r rune) rune {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+			return r
+		}
+		return '-'
+	}, slug)
+	for strings.Contains(slug, "--") {
+		slug = strings.ReplaceAll(slug, "--", "-")
+	}
+	return strings.Trim(slug, "-")
 }
