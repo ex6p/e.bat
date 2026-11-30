@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"time"
 )
 
 const version = "0.2.0"
@@ -137,6 +138,17 @@ func printBanner() {
 	fmt.Printf("%se.bat %s%s — interactive CTF shell\n", cBold+cGreen, version, cReset)
 	fmt.Printf("%shelp%s commands | %stools%s modules | %suse <tool>%s load | %ss1..s9%s sessions\n", cGreen, cReset, cGreen, cReset, cGreen, cReset, cGreen, cReset)
 	fmt.Printf("%sname=value%s set var | %sbg/fg%s background (detach %sCtrl+G%s) | %s!cmd%s system\n", cGreen, cReset, cGreen, cReset, cBold, cReset, cGreen, cReset)
+	tips := []string{
+		"Tab — дополнение и меню выбора, Enter — запуск.",
+		"Стрелка вправо принимает серую подсказку.",
+		"Ctrl+G отвязывает команду в фон, bg/fg — управление.",
+		"e.map -sV / -sL / -sn — быстрый разведывательный скан.",
+		"e.lse — локальный enum, e.pspy — процессы в реальном времени.",
+		"Сессии s1..s9 изолированы: name=value и cd не текут между ними.",
+		"!cmd выполняет системную команду прямо из e.bat.",
+		"Tab по пути открывает меню файлов и каталогов.",
+	}
+	fmt.Printf("%s%s%s\n", cDim, tips[int(time.Now().UnixNano())%len(tips)], cReset)
 }
 
 // repl is the interactive CTF shell.
