@@ -298,8 +298,10 @@ func readLine(promptStr string) (string, error) {
 	menuItems := []string{}
 	menuIdx := 0
 	menuHead := ""
+	menuCols := 1
 
 	pv := visibleLen(promptStr)
+	menuW := termWidth()
 
 	render := func() {
 		var out strings.Builder
@@ -312,15 +314,48 @@ func readLine(promptStr string) (string, error) {
 			}
 		}
 		if menuOpen && len(menuItems) > 0 {
-			for i, it := range menuItems {
-				out.WriteString("\r\n")
-				if i == menuIdx {
-					out.WriteString(cCyan + cBold + "› " + it + cReset)
-				} else {
-					out.WriteString(cDim + "  " + it + cReset)
+			n := len(menuItems)
+			maxW := 0
+			for _, it := range menuItems {
+				if w := visibleLen(it); w > maxW {
+					maxW = w
 				}
 			}
-			fmt.Fprintf(&out, "\033[%dA", len(menuItems))
+			cell := maxW + 3
+			if cell < 8 {
+				cell = 8
+			}
+			cols := menuW / cell
+			if cols < 1 {
+				cols = 1
+			}
+			rows := (n + cols - 1) / cols
+			maxRows := 6
+			if rows > maxRows {
+				rows = maxRows
+				cols = (n + rows - 1) / rows
+			}
+			menuCols = cols
+			for r := 0; r < rows; r++ {
+				out.WriteString("\r\n")
+				for c := 0; c < cols; c++ {
+					i := r*cols + c
+					if i >= n {
+						break
+					}
+					it := menuItems[i]
+					if i == menuIdx {
+						out.WriteString(cCyan + cBold + "›" + it + cReset)
+					} else {
+						out.WriteString(cDim + " " + it + cReset)
+					}
+					pad := cell - visibleLen(it) - 1
+					for k := 0; k < pad; k++ {
+						out.WriteString(" ")
+					}
+				}
+			}
+			fmt.Fprintf(&out, "\033[%dA", rows-1)
 		}
 		col := pv + pos + 1
 		fmt.Fprintf(&out, "\033[%dG", col)
@@ -453,7 +488,11 @@ func readLine(promptStr string) (string, error) {
 					}
 				case 'A': // up
 					if menuOpen {
-						menuIdx = (menuIdx - 1 + len(menuItems)) % len(menuItems)
+						step := menuCols
+						if step < 1 {
+							step = 1
+						}
+						menuIdx = (menuIdx - step + len(menuItems)) % len(menuItems)
 						render()
 						break
 					}
@@ -468,7 +507,11 @@ func readLine(promptStr string) (string, error) {
 					}
 				case 'B': // down
 					if menuOpen {
-						menuIdx = (menuIdx + 1) % len(menuItems)
+						step := menuCols
+						if step < 1 {
+							step = 1
+						}
+						menuIdx = (menuIdx + step) % len(menuItems)
 						render()
 						break
 					}
@@ -482,9 +525,10 @@ func readLine(promptStr string) (string, error) {
 						pos = len(buf)
 						render()
 					}
-				case 'C': // right: accept menu/ghost, else move
+				case 'C': // right: menu next, ghost, else move
 					if menuOpen {
-						acceptMenu()
+						menuIdx = (menuIdx + 1) % len(menuItems)
+						render()
 						break
 					}
 					if pos < len(buf) {
@@ -496,6 +540,11 @@ func readLine(promptStr string) (string, error) {
 						render()
 					}
 				case 'D': // left
+					if menuOpen {
+						menuIdx = (menuIdx - 1 + len(menuItems)) % len(menuItems)
+						render()
+						break
+					}
 					if pos > 0 {
 						pos--
 						render()
