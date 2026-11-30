@@ -355,7 +355,7 @@ func readLine(promptStr string) (string, error) {
 					}
 				}
 			}
-			fmt.Fprintf(&out, "\033[%dA", rows-1)
+			fmt.Fprintf(&out, "\033[%dA", rows)
 		}
 		col := pv + pos + 1
 		fmt.Fprintf(&out, "\033[%dG", col)
@@ -416,7 +416,8 @@ func readLine(promptStr string) (string, error) {
 		case '\r', '\n':
 			if menuOpen {
 				acceptMenu()
-				break
+				fmt.Print("\r\033[J" + promptStr + string(buf) + "\r\n")
+				return string(buf), nil
 			}
 			fmt.Print("\r\033[J" + promptStr + string(buf) + "\r\n")
 			return string(buf), nil
