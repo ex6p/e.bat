@@ -40,24 +40,30 @@ func shortCwd() string {
 	return wd
 }
 
-// promptString builds the prompt: user@host:dir e.bat[sess]$ >.
+// promptString builds a fish-style prompt while keeping POSIX command execution.
 func promptString() string {
-	sig := "$"
+	sig := "❯❯❯"
+	sigCol := cGreen
 	if os.Geteuid() == 0 {
 		sig = "#"
+		sigCol = cRed
 	}
-	loc := fmt.Sprintf("%s:%s", userName(), shortCwd())
+	host, _ := os.Hostname()
+	if host == "" {
+		host = "host"
+	}
+	loc := fmt.Sprintf("%s%s%s@%s%s%s %s%s%s", cGreen, userName(), cReset, cBlue, host, cReset, cCyan, shortCwd(), cReset)
 	tag := ""
 	if curSession != "default" {
-		tag = "[" + curSession + "] "
+		tag = cMagenta + "[" + curSession + "]" + cReset + " "
 	}
 	if currentModule != nil {
-		return fmt.Sprintf("%s%s%s(%s)%s >%s ", tag, loc, cBold+cGreen, moduleShortName(currentModule.Path), sig, cReset)
+		return fmt.Sprintf("%s%s %s(%s)%s %s%s%s ", tag, loc, cBold+cGreen, moduleShortName(currentModule.Path), cReset, sigCol, sig, cReset)
 	}
 	if current != nil {
-		return fmt.Sprintf("%s%s%s(%s)%s >%s ", tag, loc, cBold+cGreen, current.Name, sig, cReset)
+		return fmt.Sprintf("%s%s %s(%s)%s %s%s%s ", tag, loc, cBold+cGreen, current.Name, cReset, sigCol, sig, cReset)
 	}
-	return fmt.Sprintf("%s%s%s%s >%s ", tag, loc, cBold+cGreen, sig, cReset)
+	return fmt.Sprintf("%s%s %s%s%s ", tag, loc, sigCol, sig, cReset)
 }
 
 // processLine runs one command line (shared by the REPL and the web UI).
