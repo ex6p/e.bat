@@ -40,26 +40,15 @@ func shortCwd() string {
 	return wd
 }
 
-// promptString builds a compact fish-style prompt while keeping POSIX execution.
+// promptString builds a minimal prompt while keeping POSIX execution.
 func promptString() string {
-	sig := "❯❯❯"
+	sig := ">"
 	sigCol := cGreen
 	if os.Geteuid() == 0 {
 		sig = "#"
 		sigCol = cRed
 	}
-	loc := cCyan + shortCwd() + cReset
-	tag := ""
-	if curSession != "default" {
-		tag = cMagenta + "[" + curSession + "]" + cReset + " "
-	}
-	if currentModule != nil {
-		return fmt.Sprintf("%s%s %s(%s)%s %s%s%s ", tag, loc, cBold+cGreen, moduleShortName(currentModule.Path), cReset, sigCol, sig, cReset)
-	}
-	if current != nil {
-		return fmt.Sprintf("%s%s %s(%s)%s %s%s%s ", tag, loc, cBold+cGreen, current.Name, cReset, sigCol, sig, cReset)
-	}
-	return fmt.Sprintf("%s%s %s%s%s ", tag, loc, sigCol, sig, cReset)
+	return fmt.Sprintf("%s~/%s%s%s%s ", cCyan, cReset, sigCol, sig, cReset)
 }
 
 // processLine runs one command line (shared by the REPL and the web UI).
