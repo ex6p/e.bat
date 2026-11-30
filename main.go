@@ -138,15 +138,29 @@ func printBanner() {
 	fmt.Printf("%se.bat %s%s — interactive CTF shell\n", cBold+cGreen, version, cReset)
 	fmt.Printf("%shelp%s commands | %stools%s modules | %suse <tool>%s load | %ss1..s9%s sessions\n", cGreen, cReset, cGreen, cReset, cGreen, cReset, cGreen, cReset)
 	fmt.Printf("%sname=value%s set var | %sbg/fg%s background (detach %sCtrl+G%s) | %s!cmd%s system\n", cGreen, cReset, cGreen, cReset, cBold, cReset, cGreen, cReset)
-	tips := []string{
-		"Tab — дополнение и меню выбора, Enter — запуск.",
-		"Стрелка вправо принимает серую подсказку.",
-		"Ctrl+G отвязывает команду в фон, bg/fg — управление.",
-		"e.map -sV / -sL / -sn — быстрый разведывательный скан.",
-		"e.lse — локальный enum, e.pspy — процессы в реальном времени.",
-		"Сессии s1..s9 изолированы: name=value и cd не текут между ними.",
-		"!cmd выполняет системную команду прямо из e.bat.",
-		"Tab по пути открывает меню файлов и каталогов.",
+	var tips []string
+	if cfg.Lang == "ru" {
+		tips = []string{
+			"Tab — дополнение и меню выбора, Enter — запуск.",
+			"Стрелка вправо принимает серую подсказку.",
+			"Ctrl+G отвязывает команду в фон, bg/fg — управление.",
+			"e.map -sV / -sL / -sn — быстрый разведывательный скан.",
+			"e.lse — локальный enum, e.pspy — процессы в реальном времени.",
+			"Сессии s1..s9 изолированы: name=value и cd не текут между ними.",
+			"!cmd выполняет системную команду прямо из e.bat.",
+			"Tab по пути открывает меню файлов и каталогов.",
+		}
+	} else {
+		tips = []string{
+			"Tab completes and opens the picker; Enter runs the command.",
+			"Right arrow accepts the dim suggestion.",
+			"Ctrl+G detaches a command to the background; bg/fg manage it.",
+			"e.map -sV / -sL / -sn for quick recon scans.",
+			"e.lse for local enum, e.pspy for live process watching.",
+			"Sessions s1..s9 are isolated: vars and cd do not leak.",
+			"!cmd runs a system command directly from e.bat.",
+			"Tab on a path opens the file and directory picker.",
+		}
 	}
 	fmt.Printf("%s%s%s\n", cDim, tips[int(time.Now().UnixNano())%len(tips)], cReset)
 }
