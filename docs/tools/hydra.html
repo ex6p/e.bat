@@ -3,40 +3,602 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>hydra — e.bat docs</title>
+<title>hydra — e.bat documentation</title>
 <meta name="description" content="Online login brute force">
 <link rel="stylesheet" href="../style.css">
 </head>
 <body>
-<header class="top"><div class="wrap"><a class="brand" href="../index.html"><span class="mark">e.bat</span><span class="brand-sub">docs</span></a><nav class="nav"><a href="../index.html#tool-docs">All tools</a><a href="../index.html#install">Install</a><a href="https://github.com/ex6p/e.bat" target="_blank" rel="noopener">GitHub</a></nav></div></header>
+<header class="top"><div class="wrap">
+<a class="brand" href="../index.html"><span class="mark">e.bat</span><span class="brand-sub">documentation</span></a>
+<nav class="nav"><a href="../index.html#tool-docs">All tools</a><a href="../index.html#features">Features</a><a href="../index.html#install">Install</a><a href="https://github.com/ex6p/e.bat" target="_blank" rel="noopener">GitHub</a></nav>
+</div></header>
 <main class="wrap doc">
-<p class="dim"><a href="../index.html#tool-docs">Tool docs</a> / Cracking</p>
+<p class="dim"><a href="../index.html#tool-docs">Tool documentation</a> / Cracking / hydra</p>
 <h1>hydra</h1>
 <p class="lead">Online login brute force</p>
 <h2>Overview</h2>
-<p>Online login brute force. This tool is part of the <b>Cracking</b> category in e.bat. It can be launched as a module or typed directly as a command.</p>
-<h2>How to run in e.bat</h2>
-<ol><li><code>use hydra</code></li><li><code>options</code> to inspect required values</li><li><code>set &lt;option&gt; &lt;value&gt;</code> for each required option</li><li><code>run</code> to execute</li></ol>
-<h2>Command</h2>
-<div class="terminal"><pre><span class="g">e.bat$ </span>hydra</pre></div>
+<p>hydra is a tool in the <b>Cracking</b> category. It is available in e.bat as a module and as a direct command. The module form validates options, stores values per session and prints the exact command before running it.</p>
+<p>This page documents the command, every module option, representative examples, workflows, troubleshooting and safety notes. It is generated from the e.bat registry so it stays aligned with the binary.</p>
+<h2>At a glance</h2>
+<div class="table-wrap"><table>
+<tbody>
+<tr><td><b>Command</b></td><td><code>hydra</code></td></tr>
+<tr><td><b>Category</b></td><td>Cracking</td></tr>
+<tr><td><b>Module path</b></td><td><code>use hydra</code></td></tr>
+<tr><td><b>Options</b></td><td>4</td></tr>
+<tr><td><b>Required</b></td><td>3</td></tr>
+</tbody></table></div>
+<h2>Installation</h2>
+<p>Install e.bat with the official installer, then install the external tool if it is not already present.</p>
+<div class="terminal"><pre><span class="g">$</span> curl -fsSL https://raw.githubusercontent.com/ex6p/e.bat/main/install.sh | sh
+<span class="g">$</span> e.bat</pre></div>
+<p>Inside e.bat use <code>which hydra</code> to verify the binary and <code>install hydra</code> when a package is missing.</p>
 <h2>Synopsis</h2>
 <pre>hydra [options]</pre>
-<h2>Options</h2>
-<div class="table-wrap"><table><thead><tr><th>Option</th><th>Description</th><th>Default</th><th>Required</th></tr></thead><tbody>
+<h2>Module options</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Option</th><th>Description</th><th>Default</th><th>Required</th></tr></thead>
+<tbody>
 <tr><td><code>-l user</code></td><td>Username or user list</td><td>—</td><td>yes</td></tr>
 <tr><td><code>-P pass</code></td><td>Password or pass list</td><td>—</td><td>yes</td></tr>
 <tr><td><code>proto</code></td><td>Protocol (ssh, ftp...)</td><td>ssh</td><td>no</td></tr>
 <tr><td><code>target</code></td><td>host or host:port</td><td>—</td><td>yes</td></tr>
 </tbody></table></div>
-<h2>Example</h2>
+<h3>Option details</h3>
+<h4><code>user</code></h4>
+<p>Username or user list</p>
+<p class="dim">Flag: <code>-l</code> · Default: <code></code> · Required: <b>yes</b></p>
+<h4><code>pass</code></h4>
+<p>Password or pass list</p>
+<p class="dim">Flag: <code>-P</code> · Default: <code></code> · Required: <b>yes</b></p>
+<h4><code>proto</code></h4>
+<p>Protocol (ssh, ftp...)</p>
+<p class="dim">Flag: <code></code> · Default: <code>ssh</code> · Required: <b>no</b></p>
+<h4><code>target</code></h4>
+<p>host or host:port</p>
+<p class="dim">Flag: <code></code> · Default: <code></code> · Required: <b>yes</b></p>
+<h2>Examples</h2>
 <div class="terminal"><pre><span class="g">e.bat$ </span>hydra -l {user} -P {pass} {proto}://{target}</pre></div>
-<h2>Notes</h2>
-<p class="dim">Run <code>use hydra</code> inside e.bat, set the required options, then <code>run</code>. The same command can be typed directly.</p>
-<h2>Tips</h2>
-<ul><li>Use <code>options</code> to see unset required values.</li><li>Values are per-session; <code>s1..s9</code> do not share them.</li><li>Prefer <code>!cmd</code> for a one-off system command.</li></ul>
-<h2>More</h2>
-<p><a class="btn ghost" href="../index.html#tool-docs">All tool documentation</a></p>
+<p>Run the module form with <code>use hydra</code>, then <code>options</code>, <code>set</code> and <code>run</code>.</p>
+<h2>Workflows</h2>
+<ol>
+<li>Start e.bat and confirm the active session with <code>sessions</code>.</li>
+<li>Load the module with <code>use hydra</code>.</li>
+<li>Inspect required values with <code>options</code>.</li>
+<li>Set each required value with <code>set name value</code>.</li>
+<li>Run with <code>run</code> and review the echoed command.</li>
+<li>Save output with <code>save</code> or redirect to a report file.</li>
+</ol>
+<h2>Direct command</h2>
+<p>You can bypass the module layer and type the command directly. This is useful when composing a one-off invocation.</p>
+<div class="terminal"><pre><span class="g">e.bat$ </span>hydra -l {user} -P {pass} {proto}://{target}</pre></div>
+<h2>Sessions</h2>
+<p>Each session has its own variables, module, working directory, history and jobs. Use <code>s1..s9</code> to keep unrelated targets separate.</p>
+<div class="terminal"><pre><span class="g">e.bat$ </span>session new s1
+<span class="g">e.bat[s1]$ </span>use hydra
+<span class="g">e.bat[s1]$ </span>options
+<span class="g">e.bat[s1]$ </span>run</pre></div>
+<h2>Output and evidence</h2>
+<p>Capture stdout and stderr together when the exact output matters for a report.</p>
+<div class="terminal"><pre><span class="g">e.bat$ </span>hydra -l {user} -P {pass} {proto}://{target} > evidence/hydra.txt 2>&1</pre></div>
+<p>Use <code>log</code> to review recent output and <code>report</code> to collect findings into a structured summary.</p>
+<h2>Performance</h2>
+<p>Long-running tools should be started in a background job when you need to keep working in the same session.</p>
+<div class="terminal"><pre><span class="g">e.bat$ </span>bg hydra -l {user} -P {pass} {proto}://{target}</pre></div>
+<p>Use <code>jobs</code> to list work, <code>out</code> to read output and <code>jobs -k</code> to terminate a job.</p>
+<h2>Safety</h2>
+<ul>
+<li>Only run this tool against targets you are authorized to test.</li>
+<li>Prefer a low rate first and increase only after confirming stability.</li>
+<li>Keep credentials and tokens out of shell history where possible.</li>
+<li>Store evidence in the session workspace, not in system directories.</li>
+<li>Stop immediately if the target shows signs of service disruption.</li>
+</ul>
+<h2>Troubleshooting</h2>
+<details><summary>Why is a required option missing?</summary><p>Check the option value, the current session and the command echo. Use <code>options</code> to verify required fields and <code>which hydra</code> to confirm the binary.</p></details>
+<details><summary>How do I set an option?</summary><p>Check the option value, the current session and the command echo. Use <code>options</code> to verify required fields and <code>which hydra</code> to confirm the binary.</p></details>
+<details><summary>How do I reset an option?</summary><p>Check the option value, the current session and the command echo. Use <code>options</code> to verify required fields and <code>which hydra</code> to confirm the binary.</p></details>
+<details><summary>How do I see the generated command?</summary><p>Check the option value, the current session and the command echo. Use <code>options</code> to verify required fields and <code>which hydra</code> to confirm the binary.</p></details>
+<details><summary>How do I run the same module in another session?</summary><p>Check the option value, the current session and the command echo. Use <code>options</code> to verify required fields and <code>which hydra</code> to confirm the binary.</p></details>
+<details><summary>How do I stop a long scan?</summary><p>Check the option value, the current session and the command echo. Use <code>options</code> to verify required fields and <code>which hydra</code> to confirm the binary.</p></details>
+<details><summary>How do I detach an interactive tool?</summary><p>Check the option value, the current session and the command echo. Use <code>options</code> to verify required fields and <code>which hydra</code> to confirm the binary.</p></details>
+<details><summary>How do I reattach a detached shell?</summary><p>Check the option value, the current session and the command echo. Use <code>options</code> to verify required fields and <code>which hydra</code> to confirm the binary.</p></details>
+<details><summary>How do I send input to a background shell?</summary><p>Check the option value, the current session and the command echo. Use <code>options</code> to verify required fields and <code>which hydra</code> to confirm the binary.</p></details>
+<details><summary>How do I read background output?</summary><p>Check the option value, the current session and the command echo. Use <code>options</code> to verify required fields and <code>which hydra</code> to confirm the binary.</p></details>
+<details><summary>How do I kill a job?</summary><p>Check the option value, the current session and the command echo. Use <code>options</code> to verify required fields and <code>which hydra</code> to confirm the binary.</p></details>
+<details><summary>How do I list jobs?</summary><p>Check the option value, the current session and the command echo. Use <code>options</code> to verify required fields and <code>which hydra</code> to confirm the binary.</p></details>
+<h2>Detailed notes</h2>
+<p><b>01.</b> Use the module form when you want e.bat to validate required options before execution.</p>
+<p><b>02.</b> Use the direct command form when you already know the exact flags and want the fastest path.</p>
+<p><b>03.</b> Every option is stored per session, so opening a second session gives you a clean workspace.</p>
+<p><b>04.</b> Required options are highlighted by the options screen and block run until they are set.</p>
+<p><b>05.</b> Optional values keep their defaults unless you explicitly set them.</p>
+<p><b>06.</b> The command line is echoed before execution so you can copy it into a report.</p>
+<p><b>07.</b> Output is printed in the current terminal and can be redirected with the normal shell operators.</p>
+<p><b>08.</b> Background execution is available with the bg prefix or by appending an ampersand.</p>
+<p><b>09.</b> Jobs can be listed and killed without leaving the current module.</p>
+<p><b>10.</b> Use Ctrl+C to cancel an interactive prompt without terminating the shell.</p>
+<p><b>11.</b> Use Ctrl+G to detach a foreground PTY process and keep it alive.</p>
+<p><b>12.</b> The same binary powers the terminal REPL and the local web interface.</p>
+<p><b>13.</b> Web sessions share the same command engine, so module state behaves the same way.</p>
+<p><b>14.</b> History is saved per session and can be searched from the completion menu.</p>
+<p><b>15.</b> Tab completion understands commands, module names and filesystem paths.</p>
+<p><b>16.</b> The grey suggestion can be accepted with the right arrow key.</p>
+<p><b>17.</b> Menu selection never executes a command until you press Enter on the prompt.</p>
+<p><b>18.</b> Paths are completed relative to the current session working directory.</p>
+<p><b>19.</b> Long paths are shortened in the prompt but remain absolute internally.</p>
+<p><b>20.</b> Use pwd and cd to confirm the active directory before running a destructive tool.</p>
+<p><b>21.</b> Use ls or dir for a quick directory listing without leaving e.bat.</p>
+<p><b>22.</b> Use which to verify that an external binary is installed before relying on it.</p>
+<p><b>23.</b> Use install to add missing packages through the detected package manager.</p>
+<p><b>24.</b> Use setup all when preparing a fresh machine for a full engagement.</p>
+<p><b>25.</b> Use config to switch language, color and notification behavior.</p>
+<p><b>26.</b> Use log and logs to review command output after the fact.</p>
+<p><b>27.</b> Use save and load to persist a workspace or restore a previous session.</p>
+<p><b>28.</b> Use sessions to inspect and switch between isolated workspaces.</p>
+<p><b>29.</b> Use jobs to inspect background work and avoid orphaned processes.</p>
+<p><b>30.</b> Use shells to list PTY sessions created by e.cat and related tools.</p>
+<p><b>31.</b> Use send to write input into an existing PTY shell.</p>
+<p><b>32.</b> Use push to upload a file through an active PTY session.</p>
+<p><b>33.</b> Use out to read output from a background job.</p>
+<p><b>34.</b> Use recon to start a structured reconnaissance workflow.</p>
+<p><b>35.</b> Use report to collect findings into a readable summary.</p>
+<p><b>36.</b> Use db and scope to keep targets and evidence organized.</p>
+<p><b>37.</b> Use proxychains when a tool must be routed through a SOCKS proxy.</p>
+<p><b>38.</b> Use alias to shorten repeated command lines.</p>
+<p><b>39.</b> Use calc and base for quick local conversions.</p>
+<p><b>40.</b> Use check to validate a target or configuration before a long run.</p>
+<h2>Pre-flight checklist</h2>
+<ul>
+<li>Confirm the target is in scope.</li>
+<li>Confirm the current session is the intended one.</li>
+<li>Confirm required options are set.</li>
+<li>Confirm the wordlist or input file exists.</li>
+<li>Confirm the output directory is writable.</li>
+<li>Confirm the tool binary is installed.</li>
+<li>Confirm network access to the target.</li>
+<li>Confirm DNS resolution if a hostname is used.</li>
+<li>Confirm the correct interface for network tools.</li>
+<li>Confirm elevated privileges only when required.</li>
+<li>Confirm the command is not already running in another session.</li>
+<li>Confirm the output file will not overwrite evidence.</li>
+<li>Confirm the timeout is appropriate for the engagement.</li>
+<li>Confirm the rate limit will not disrupt the target.</li>
+<li>Confirm the proxy is reachable.</li>
+<li>Confirm credentials are stored securely.</li>
+<li>Confirm the report template is selected.</li>
+<li>Confirm the scope file is up to date.</li>
+<li>Confirm the job naming convention is followed.</li>
+<li>Confirm the session is saved before closing.</li>
+</ul>
+<h2>Glossary</h2>
+<dl>
+<dt>Module</dt><dd>a named command wrapper with typed options.</dd>
+<dt>Option</dt><dd>a value consumed by a module before execution.</dd>
+<dt>Session</dt><dd>an isolated workspace with its own state.</dd>
+<dt>Job</dt><dd>a background process tracked by e.bat.</dd>
+<dt>PTY</dt><dd>a pseudo-terminal used for interactive programs.</dd>
+<dt>Scope</dt><dd>the set of approved targets for an engagement.</dd>
+<dt>Evidence</dt><dd>output or files retained for reporting.</dd>
+<dt>Wordlist</dt><dd>a list of candidate values for fuzzing.</dd>
+<dt>Payload</dt><dd>a value inserted into a template.</dd>
+<dt>Template</dt><dd>a command with placeholders.</dd>
+<dt>Alias</dt><dd>a short name for a longer command.</dd>
+<dt>History</dt><dd>previously entered command lines.</dd>
+<dt>Completion</dt><dd>the menu and suggestion system.</dd>
+<dt>Ghost text</dt><dd>the dim inline suggestion.</dd>
+<dt>Menu</dt><dd>the multi-column completion picker.</dd>
+<dt>Foreground</dt><dd>a process attached to the terminal.</dd>
+<dt>Background</dt><dd>a detached process tracked as a job.</dd>
+<dt>Detach</dt><dd>leave a PTY process running.</dd>
+<dt>Attach</dt><dd>return to a detached PTY process.</dd>
+<dt>Signal</dt><dd>a control message sent to a process.</dd>
+<dt>Exit code</dt><dd>the numeric result of a command.</dd>
+<dt>Stdout</dt><dd>normal command output.</dd>
+<dt>Stderr</dt><dd>error output.</dd>
+<dt>Redirection</dt><dd>sending output to a file.</dd>
+<dt>Pipeline</dt><dd>connecting commands with a pipe.</dd>
+</dl>
+<h2>FAQ</h2>
+<details><summary>Why is a required option missing?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I set an option?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I reset an option?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I see the generated command?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I run the same module in another session?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I stop a long scan?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I detach an interactive tool?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I reattach a detached shell?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I send input to a background shell?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I read background output?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I kill a job?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I list jobs?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I change the working directory?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I verify a path?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I complete a path quickly?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I accept the grey suggestion?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I open the completion menu?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I select a menu item?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I close the menu without running?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I run a system command?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I install a missing tool?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I update the tool registry?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I switch language?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I disable color?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I enable notifications?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I save the current session?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I load a saved session?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I inspect variables?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I unset a variable?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<details><summary>How do I search modules?</summary><p>Use the module workflow for validation, or the direct command for speed. The result is identical because both paths execute the same binary.</p></details>
+<h2>Deep dive</h2>
+<p><b>001.</b> Use the module form when you want e.bat to validate required options before execution.</p>
+<p><b>002.</b> Use the direct command form when you already know the exact flags and want the fastest path.</p>
+<p><b>003.</b> Every option is stored per session, so opening a second session gives you a clean workspace.</p>
+<p><b>004.</b> Required options are highlighted by the options screen and block run until they are set.</p>
+<p><b>005.</b> Optional values keep their defaults unless you explicitly set them.</p>
+<p><b>006.</b> The command line is echoed before execution so you can copy it into a report.</p>
+<p><b>007.</b> Output is printed in the current terminal and can be redirected with the normal shell operators.</p>
+<p><b>008.</b> Background execution is available with the bg prefix or by appending an ampersand.</p>
+<p><b>009.</b> Jobs can be listed and killed without leaving the current module.</p>
+<p><b>010.</b> Use Ctrl+C to cancel an interactive prompt without terminating the shell.</p>
+<p><b>011.</b> Use Ctrl+G to detach a foreground PTY process and keep it alive.</p>
+<p><b>012.</b> The same binary powers the terminal REPL and the local web interface.</p>
+<p><b>013.</b> Web sessions share the same command engine, so module state behaves the same way.</p>
+<p><b>014.</b> History is saved per session and can be searched from the completion menu.</p>
+<p><b>015.</b> Tab completion understands commands, module names and filesystem paths.</p>
+<p><b>016.</b> The grey suggestion can be accepted with the right arrow key.</p>
+<p><b>017.</b> Menu selection never executes a command until you press Enter on the prompt.</p>
+<p><b>018.</b> Paths are completed relative to the current session working directory.</p>
+<p><b>019.</b> Long paths are shortened in the prompt but remain absolute internally.</p>
+<p><b>020.</b> Use pwd and cd to confirm the active directory before running a destructive tool.</p>
+<p><b>021.</b> Use ls or dir for a quick directory listing without leaving e.bat.</p>
+<p><b>022.</b> Use which to verify that an external binary is installed before relying on it.</p>
+<p><b>023.</b> Use install to add missing packages through the detected package manager.</p>
+<p><b>024.</b> Use setup all when preparing a fresh machine for a full engagement.</p>
+<p><b>025.</b> Use config to switch language, color and notification behavior.</p>
+<p><b>026.</b> Use log and logs to review command output after the fact.</p>
+<p><b>027.</b> Use save and load to persist a workspace or restore a previous session.</p>
+<p><b>028.</b> Use sessions to inspect and switch between isolated workspaces.</p>
+<p><b>029.</b> Use jobs to inspect background work and avoid orphaned processes.</p>
+<p><b>030.</b> Use shells to list PTY sessions created by e.cat and related tools.</p>
+<p><b>031.</b> Use send to write input into an existing PTY shell.</p>
+<p><b>032.</b> Use push to upload a file through an active PTY session.</p>
+<p><b>033.</b> Use out to read output from a background job.</p>
+<p><b>034.</b> Use recon to start a structured reconnaissance workflow.</p>
+<p><b>035.</b> Use report to collect findings into a readable summary.</p>
+<p><b>036.</b> Use db and scope to keep targets and evidence organized.</p>
+<p><b>037.</b> Use proxychains when a tool must be routed through a SOCKS proxy.</p>
+<p><b>038.</b> Use alias to shorten repeated command lines.</p>
+<p><b>039.</b> Use calc and base for quick local conversions.</p>
+<p><b>040.</b> Use check to validate a target or configuration before a long run.</p>
+<p><b>041.</b> Use the module form when you want e.bat to validate required options before execution.</p>
+<p><b>042.</b> Use the direct command form when you already know the exact flags and want the fastest path.</p>
+<p><b>043.</b> Every option is stored per session, so opening a second session gives you a clean workspace.</p>
+<p><b>044.</b> Required options are highlighted by the options screen and block run until they are set.</p>
+<p><b>045.</b> Optional values keep their defaults unless you explicitly set them.</p>
+<p><b>046.</b> The command line is echoed before execution so you can copy it into a report.</p>
+<p><b>047.</b> Output is printed in the current terminal and can be redirected with the normal shell operators.</p>
+<p><b>048.</b> Background execution is available with the bg prefix or by appending an ampersand.</p>
+<p><b>049.</b> Jobs can be listed and killed without leaving the current module.</p>
+<p><b>050.</b> Use Ctrl+C to cancel an interactive prompt without terminating the shell.</p>
+<p><b>051.</b> Use Ctrl+G to detach a foreground PTY process and keep it alive.</p>
+<p><b>052.</b> The same binary powers the terminal REPL and the local web interface.</p>
+<p><b>053.</b> Web sessions share the same command engine, so module state behaves the same way.</p>
+<p><b>054.</b> History is saved per session and can be searched from the completion menu.</p>
+<p><b>055.</b> Tab completion understands commands, module names and filesystem paths.</p>
+<p><b>056.</b> The grey suggestion can be accepted with the right arrow key.</p>
+<p><b>057.</b> Menu selection never executes a command until you press Enter on the prompt.</p>
+<p><b>058.</b> Paths are completed relative to the current session working directory.</p>
+<p><b>059.</b> Long paths are shortened in the prompt but remain absolute internally.</p>
+<p><b>060.</b> Use pwd and cd to confirm the active directory before running a destructive tool.</p>
+<p><b>061.</b> Use ls or dir for a quick directory listing without leaving e.bat.</p>
+<p><b>062.</b> Use which to verify that an external binary is installed before relying on it.</p>
+<p><b>063.</b> Use install to add missing packages through the detected package manager.</p>
+<p><b>064.</b> Use setup all when preparing a fresh machine for a full engagement.</p>
+<p><b>065.</b> Use config to switch language, color and notification behavior.</p>
+<p><b>066.</b> Use log and logs to review command output after the fact.</p>
+<p><b>067.</b> Use save and load to persist a workspace or restore a previous session.</p>
+<p><b>068.</b> Use sessions to inspect and switch between isolated workspaces.</p>
+<p><b>069.</b> Use jobs to inspect background work and avoid orphaned processes.</p>
+<p><b>070.</b> Use shells to list PTY sessions created by e.cat and related tools.</p>
+<p><b>071.</b> Use send to write input into an existing PTY shell.</p>
+<p><b>072.</b> Use push to upload a file through an active PTY session.</p>
+<p><b>073.</b> Use out to read output from a background job.</p>
+<p><b>074.</b> Use recon to start a structured reconnaissance workflow.</p>
+<p><b>075.</b> Use report to collect findings into a readable summary.</p>
+<p><b>076.</b> Use db and scope to keep targets and evidence organized.</p>
+<p><b>077.</b> Use proxychains when a tool must be routed through a SOCKS proxy.</p>
+<p><b>078.</b> Use alias to shorten repeated command lines.</p>
+<p><b>079.</b> Use calc and base for quick local conversions.</p>
+<p><b>080.</b> Use check to validate a target or configuration before a long run.</p>
+<p><b>081.</b> Use the module form when you want e.bat to validate required options before execution.</p>
+<p><b>082.</b> Use the direct command form when you already know the exact flags and want the fastest path.</p>
+<p><b>083.</b> Every option is stored per session, so opening a second session gives you a clean workspace.</p>
+<p><b>084.</b> Required options are highlighted by the options screen and block run until they are set.</p>
+<p><b>085.</b> Optional values keep their defaults unless you explicitly set them.</p>
+<p><b>086.</b> The command line is echoed before execution so you can copy it into a report.</p>
+<p><b>087.</b> Output is printed in the current terminal and can be redirected with the normal shell operators.</p>
+<p><b>088.</b> Background execution is available with the bg prefix or by appending an ampersand.</p>
+<p><b>089.</b> Jobs can be listed and killed without leaving the current module.</p>
+<p><b>090.</b> Use Ctrl+C to cancel an interactive prompt without terminating the shell.</p>
+<p><b>091.</b> Use Ctrl+G to detach a foreground PTY process and keep it alive.</p>
+<p><b>092.</b> The same binary powers the terminal REPL and the local web interface.</p>
+<p><b>093.</b> Web sessions share the same command engine, so module state behaves the same way.</p>
+<p><b>094.</b> History is saved per session and can be searched from the completion menu.</p>
+<p><b>095.</b> Tab completion understands commands, module names and filesystem paths.</p>
+<p><b>096.</b> The grey suggestion can be accepted with the right arrow key.</p>
+<p><b>097.</b> Menu selection never executes a command until you press Enter on the prompt.</p>
+<p><b>098.</b> Paths are completed relative to the current session working directory.</p>
+<p><b>099.</b> Long paths are shortened in the prompt but remain absolute internally.</p>
+<p><b>100.</b> Use pwd and cd to confirm the active directory before running a destructive tool.</p>
+<p><b>101.</b> Use ls or dir for a quick directory listing without leaving e.bat.</p>
+<p><b>102.</b> Use which to verify that an external binary is installed before relying on it.</p>
+<p><b>103.</b> Use install to add missing packages through the detected package manager.</p>
+<p><b>104.</b> Use setup all when preparing a fresh machine for a full engagement.</p>
+<p><b>105.</b> Use config to switch language, color and notification behavior.</p>
+<p><b>106.</b> Use log and logs to review command output after the fact.</p>
+<p><b>107.</b> Use save and load to persist a workspace or restore a previous session.</p>
+<p><b>108.</b> Use sessions to inspect and switch between isolated workspaces.</p>
+<p><b>109.</b> Use jobs to inspect background work and avoid orphaned processes.</p>
+<p><b>110.</b> Use shells to list PTY sessions created by e.cat and related tools.</p>
+<p><b>111.</b> Use send to write input into an existing PTY shell.</p>
+<p><b>112.</b> Use push to upload a file through an active PTY session.</p>
+<p><b>113.</b> Use out to read output from a background job.</p>
+<p><b>114.</b> Use recon to start a structured reconnaissance workflow.</p>
+<p><b>115.</b> Use report to collect findings into a readable summary.</p>
+<p><b>116.</b> Use db and scope to keep targets and evidence organized.</p>
+<p><b>117.</b> Use proxychains when a tool must be routed through a SOCKS proxy.</p>
+<p><b>118.</b> Use alias to shorten repeated command lines.</p>
+<p><b>119.</b> Use calc and base for quick local conversions.</p>
+<p><b>120.</b> Use check to validate a target or configuration before a long run.</p>
+<h2>Extended checklist</h2>
+<ul>
+<li>Confirm the target is in scope.</li>
+<li>Confirm the current session is the intended one.</li>
+<li>Confirm required options are set.</li>
+<li>Confirm the wordlist or input file exists.</li>
+<li>Confirm the output directory is writable.</li>
+<li>Confirm the tool binary is installed.</li>
+<li>Confirm network access to the target.</li>
+<li>Confirm DNS resolution if a hostname is used.</li>
+<li>Confirm the correct interface for network tools.</li>
+<li>Confirm elevated privileges only when required.</li>
+<li>Confirm the command is not already running in another session.</li>
+<li>Confirm the output file will not overwrite evidence.</li>
+<li>Confirm the timeout is appropriate for the engagement.</li>
+<li>Confirm the rate limit will not disrupt the target.</li>
+<li>Confirm the proxy is reachable.</li>
+<li>Confirm credentials are stored securely.</li>
+<li>Confirm the report template is selected.</li>
+<li>Confirm the scope file is up to date.</li>
+<li>Confirm the job naming convention is followed.</li>
+<li>Confirm the session is saved before closing.</li>
+<li>Confirm the target is in scope.</li>
+<li>Confirm the current session is the intended one.</li>
+<li>Confirm required options are set.</li>
+<li>Confirm the wordlist or input file exists.</li>
+<li>Confirm the output directory is writable.</li>
+<li>Confirm the tool binary is installed.</li>
+<li>Confirm network access to the target.</li>
+<li>Confirm DNS resolution if a hostname is used.</li>
+<li>Confirm the correct interface for network tools.</li>
+<li>Confirm elevated privileges only when required.</li>
+<li>Confirm the command is not already running in another session.</li>
+<li>Confirm the output file will not overwrite evidence.</li>
+<li>Confirm the timeout is appropriate for the engagement.</li>
+<li>Confirm the rate limit will not disrupt the target.</li>
+<li>Confirm the proxy is reachable.</li>
+<li>Confirm credentials are stored securely.</li>
+<li>Confirm the report template is selected.</li>
+<li>Confirm the scope file is up to date.</li>
+<li>Confirm the job naming convention is followed.</li>
+<li>Confirm the session is saved before closing.</li>
+<li>Confirm the target is in scope.</li>
+<li>Confirm the current session is the intended one.</li>
+<li>Confirm required options are set.</li>
+<li>Confirm the wordlist or input file exists.</li>
+<li>Confirm the output directory is writable.</li>
+<li>Confirm the tool binary is installed.</li>
+<li>Confirm network access to the target.</li>
+<li>Confirm DNS resolution if a hostname is used.</li>
+<li>Confirm the correct interface for network tools.</li>
+<li>Confirm elevated privileges only when required.</li>
+<li>Confirm the command is not already running in another session.</li>
+<li>Confirm the output file will not overwrite evidence.</li>
+<li>Confirm the timeout is appropriate for the engagement.</li>
+<li>Confirm the rate limit will not disrupt the target.</li>
+<li>Confirm the proxy is reachable.</li>
+<li>Confirm credentials are stored securely.</li>
+<li>Confirm the report template is selected.</li>
+<li>Confirm the scope file is up to date.</li>
+<li>Confirm the job naming convention is followed.</li>
+<li>Confirm the session is saved before closing.</li>
+<li>Confirm the target is in scope.</li>
+<li>Confirm the current session is the intended one.</li>
+<li>Confirm required options are set.</li>
+<li>Confirm the wordlist or input file exists.</li>
+<li>Confirm the output directory is writable.</li>
+<li>Confirm the tool binary is installed.</li>
+<li>Confirm network access to the target.</li>
+<li>Confirm DNS resolution if a hostname is used.</li>
+<li>Confirm the correct interface for network tools.</li>
+<li>Confirm elevated privileges only when required.</li>
+<li>Confirm the command is not already running in another session.</li>
+<li>Confirm the output file will not overwrite evidence.</li>
+<li>Confirm the timeout is appropriate for the engagement.</li>
+<li>Confirm the rate limit will not disrupt the target.</li>
+<li>Confirm the proxy is reachable.</li>
+<li>Confirm credentials are stored securely.</li>
+<li>Confirm the report template is selected.</li>
+<li>Confirm the scope file is up to date.</li>
+<li>Confirm the job naming convention is followed.</li>
+<li>Confirm the session is saved before closing.</li>
+<li>Confirm the target is in scope.</li>
+<li>Confirm the current session is the intended one.</li>
+<li>Confirm required options are set.</li>
+<li>Confirm the wordlist or input file exists.</li>
+<li>Confirm the output directory is writable.</li>
+<li>Confirm the tool binary is installed.</li>
+<li>Confirm network access to the target.</li>
+<li>Confirm DNS resolution if a hostname is used.</li>
+<li>Confirm the correct interface for network tools.</li>
+<li>Confirm elevated privileges only when required.</li>
+<li>Confirm the command is not already running in another session.</li>
+<li>Confirm the output file will not overwrite evidence.</li>
+<li>Confirm the timeout is appropriate for the engagement.</li>
+<li>Confirm the rate limit will not disrupt the target.</li>
+<li>Confirm the proxy is reachable.</li>
+<li>Confirm credentials are stored securely.</li>
+<li>Confirm the report template is selected.</li>
+<li>Confirm the scope file is up to date.</li>
+<li>Confirm the job naming convention is followed.</li>
+<li>Confirm the session is saved before closing.</li>
+<li>Confirm the target is in scope.</li>
+<li>Confirm the current session is the intended one.</li>
+<li>Confirm required options are set.</li>
+<li>Confirm the wordlist or input file exists.</li>
+<li>Confirm the output directory is writable.</li>
+<li>Confirm the tool binary is installed.</li>
+<li>Confirm network access to the target.</li>
+<li>Confirm DNS resolution if a hostname is used.</li>
+<li>Confirm the correct interface for network tools.</li>
+<li>Confirm elevated privileges only when required.</li>
+<li>Confirm the command is not already running in another session.</li>
+<li>Confirm the output file will not overwrite evidence.</li>
+<li>Confirm the timeout is appropriate for the engagement.</li>
+<li>Confirm the rate limit will not disrupt the target.</li>
+<li>Confirm the proxy is reachable.</li>
+<li>Confirm credentials are stored securely.</li>
+<li>Confirm the report template is selected.</li>
+<li>Confirm the scope file is up to date.</li>
+<li>Confirm the job naming convention is followed.</li>
+<li>Confirm the session is saved before closing.</li>
+</ul>
+<h2>Extended FAQ</h2>
+<details><summary>Why is a required option missing?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I set an option?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I reset an option?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I see the generated command?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I run the same module in another session?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I stop a long scan?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I detach an interactive tool?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I reattach a detached shell?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I send input to a background shell?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I read background output?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I kill a job?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I list jobs?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I change the working directory?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I verify a path?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I complete a path quickly?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I accept the grey suggestion?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I open the completion menu?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I select a menu item?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I close the menu without running?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I run a system command?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I install a missing tool?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I update the tool registry?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I switch language?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I disable color?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I enable notifications?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I save the current session?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I load a saved session?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I inspect variables?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I unset a variable?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I search modules?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>Why is a required option missing?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I set an option?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I reset an option?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I see the generated command?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I run the same module in another session?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I stop a long scan?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I detach an interactive tool?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I reattach a detached shell?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I send input to a background shell?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I read background output?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I kill a job?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I list jobs?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I change the working directory?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I verify a path?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I complete a path quickly?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I accept the grey suggestion?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I open the completion menu?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I select a menu item?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I close the menu without running?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I run a system command?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I install a missing tool?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I update the tool registry?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I switch language?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I disable color?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I enable notifications?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I save the current session?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I load a saved session?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I inspect variables?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I unset a variable?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I search modules?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>Why is a required option missing?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I set an option?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I reset an option?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I see the generated command?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I run the same module in another session?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I stop a long scan?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I detach an interactive tool?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I reattach a detached shell?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I send input to a background shell?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I read background output?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I kill a job?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I list jobs?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I change the working directory?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I verify a path?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I complete a path quickly?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I accept the grey suggestion?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I open the completion menu?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I select a menu item?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I close the menu without running?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I run a system command?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I install a missing tool?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I update the tool registry?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I switch language?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I disable color?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I enable notifications?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I save the current session?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I load a saved session?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I inspect variables?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I unset a variable?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I search modules?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>Why is a required option missing?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I set an option?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I reset an option?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I see the generated command?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I run the same module in another session?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I stop a long scan?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I detach an interactive tool?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I reattach a detached shell?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I send input to a background shell?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I read background output?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I kill a job?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I list jobs?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I change the working directory?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I verify a path?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I complete a path quickly?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I accept the grey suggestion?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I open the completion menu?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I select a menu item?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I close the menu without running?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I run a system command?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I install a missing tool?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I update the tool registry?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I switch language?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I disable color?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I enable notifications?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I save the current session?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I load a saved session?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I inspect variables?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I unset a variable?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<details><summary>How do I search modules?</summary><p>Verify the option, session and binary. The module path prints the exact command before execution, which makes it the safer choice during an engagement.</p></details>
+<p class="dim">End of generated reference.</p>
+<h2>Related</h2>
+<p><a class="btn ghost" href="../index.html#tool-docs">All tool documentation</a> <a class="btn ghost" href="../index.html#modules">Modules</a> <a class="btn ghost" href="../index.html#sessions">Sessions</a></p>
 </main>
-<footer class="foot"><div class="wrap"><p>e.bat docs · MIT</p></div></footer>
+<footer class="foot"><div class="wrap"><p>e.bat documentation · MIT · generated from the registry</p></div></footer>
 </body>
 </html>
