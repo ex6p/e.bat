@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"sort"
 	"strings"
+	"unicode/utf8"
 )
 
 // errCanceled signals Ctrl+C (cancel the current line, keep the shell alive).
@@ -61,8 +62,12 @@ func visibleLen(s string) int {
 			}
 			continue
 		}
+		_, sz := utf8.DecodeRuneInString(s[i:])
+		if sz < 1 {
+			sz = 1
+		}
 		n++
-		i++
+		i += sz
 	}
 	return n
 }
@@ -264,6 +269,17 @@ func ghostSuggestion(buf string) string {
 	return ""
 }
 
+func truncateRunes(s string, n int) string {
+	if n <= 0 {
+		return ""
+	}
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[:n])
+}
+
 // readLine is the raw-mode line editor with history, completion and highlight.
 // Falls back to plain input when stdin is not a tty.
 func readLine(promptStr string) (string, error) {
@@ -299,6 +315,7 @@ func readLine(promptStr string) (string, error) {
 	menuIdx := 0
 	menuHead := ""
 	menuCols := 1
+	menuScroll := 0
 
 	pv := visibleLen(promptStr)
 	menuW := termWidth()
@@ -326,22 +343,35 @@ func readLine(promptStr string) (string, error) {
 			rows := (n + cols - 1) / cols
 			if rows > 6 {
 				rows = 6
-				cols = (n + rows - 1) / rows
-				if cols > 3 {
-					cols = 3
-				}
+			}
+			if rows < 1 {
+				rows = 1
+			}
+			if menuIdx < menuScroll*cols {
+				menuScroll = menuIdx / cols
+			}
+			if menuIdx >= (menuScroll+rows)*cols {
+				menuScroll = menuIdx/cols - rows + 1
+			}
+			if menuScroll < 0 {
+				menuScroll = 0
+			}
+			start := menuScroll * cols
+			if start > n {
+				start = 0
+				menuScroll = 0
 			}
 			menuCols = cols
 			for r := 0; r < rows; r++ {
 				out.WriteString("\r\n\033[K")
 				for c := 0; c < cols; c++ {
-					i := r*cols + c
+					i := start + r*cols + c
 					if i >= n {
 						break
 					}
 					it := menuItems[i]
 					if visibleLen(it) > cell-3 {
-						it = it[:cell-3]
+						it = truncateRunes(it, cell-3)
 					}
 					if i == menuIdx {
 						out.WriteString(cCyan + cBold + "❯ " + it + cReset)
@@ -382,6 +412,7 @@ func readLine(promptStr string) (string, error) {
 			menuOpen = true
 			menuItems = cands
 			menuIdx = 0
+			menuScroll = 0
 			menuHead = head
 			render()
 		}
@@ -395,9 +426,15 @@ func readLine(promptStr string) (string, error) {
 		menuOpen = false
 		render()
 	}
+	closeMenu := func() {
+		if menuOpen {
+			menuOpen = false
+			render()
+		}
+	}
 
 	insert := func(r rune) {
-		menuOpen = false
+		closeMenu()
 		buf = append(buf, 0)
 		copy(buf[pos+1:], buf[pos:])
 		buf[pos] = r
@@ -408,7 +445,7 @@ func readLine(promptStr string) (string, error) {
 	for {
 		b, err := readByte()
 		if err != nil {
-			fmt.Print("\r\033[K")
+			fmt.Print("\r\033[J")
 			return string(buf), err
 		}
 		switch b {
@@ -421,11 +458,11 @@ func readLine(promptStr string) (string, error) {
 			fmt.Print("\r\033[J" + promptStr + string(buf) + "\r\n")
 			return string(buf), nil
 		case 0x03: // Ctrl+C
-			fmt.Print("\r\033[K" + promptStr + "\r\n")
+			fmt.Print("\r\033[J" + promptStr + "\r\n")
 			return "", errCanceled
 		case 0x04: // Ctrl+D
 			if len(buf) == 0 {
-				fmt.Print("\r\033[K\r\n")
+				fmt.Print("\r\033[J\r\n")
 				return "", io.EOF
 			}
 			if pos < len(buf) {
@@ -433,27 +470,27 @@ func readLine(promptStr string) (string, error) {
 				render()
 			}
 		case 0x7f, 0x08: // Backspace
-			menuOpen = false
+			closeMenu()
 			if pos > 0 {
 				buf = append(buf[:pos-1], buf[pos:]...)
 				pos--
-				render()
 			}
+			render()
 		case 0x01: // Ctrl+A
-			menuOpen = false
+			closeMenu()
 			pos = 0
 			render()
 		case 0x05: // Ctrl+E
-			menuOpen = false
+			closeMenu()
 			pos = len(buf)
 			render()
 		case 0x15: // Ctrl+U
-			menuOpen = false
+			closeMenu()
 			buf = buf[pos:]
 			pos = 0
 			render()
 		case 0x0b: // Ctrl+K
-			menuOpen = false
+			closeMenu()
 			buf = buf[:pos]
 			render()
 		case '\t': // completion / menu
@@ -550,12 +587,15 @@ func readLine(promptStr string) (string, error) {
 						render()
 					}
 				case 'H': // home
+					closeMenu()
 					pos = 0
 					render()
 				case 'F': // end
+					closeMenu()
 					pos = len(buf)
 					render()
 				case '3': // delete
+					closeMenu()
 					readByte() // '~'
 					if pos < len(buf) {
 						buf = append(buf[:pos], buf[pos+1:]...)
