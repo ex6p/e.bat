@@ -452,8 +452,7 @@ func readLine(promptStr string) (string, error) {
 		case '\r', '\n':
 			if menuOpen {
 				acceptMenu()
-				fmt.Print("\r\033[J" + promptStr + string(buf) + "\r\n")
-				return string(buf), nil
+				break
 			}
 			fmt.Print("\r\033[J" + promptStr + string(buf) + "\r\n")
 			return string(buf), nil
