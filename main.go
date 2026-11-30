@@ -194,11 +194,6 @@ func main() {
 		}
 	}()
 
-	if target, rest, ok := extractShell(os.Args[1:]); ok {
-		runSSH(target, rest)
-		return
-	}
-
 	var (
 		showVer  bool
 		infoFlag bool

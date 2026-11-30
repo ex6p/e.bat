@@ -99,7 +99,6 @@ Offensive helpers:
   catch <port>                      shorthand for e.cat -l -p <port>
   e.ford -L [bind:]p:host:port      TCP/UDP port forward
   e.ford -D [bind:]port             SOCKS5 proxy
-  e.shell user@host [ssh flags]     ssh wrapper (compatible with ssh)
   e.lse [-l 0|1|2] [-s sec]         Linux Smart Enumeration
   e.pspy [-i ms] [-c n] [-d sec]     process snooping
   sh | shells                       list connected shells (sh1, sh2, ...)
@@ -784,8 +783,6 @@ func dispatch(line string) (handled bool, exit bool) {
 	case "e.ford", "eford":
 		info("docs: %s", toolDocsURL("e.ford"))
 		cmdEFord(args)
-	case "e.shell", "e.ssh", "shell-ssh":
-		cmdSSH(args)
 	case "e.lse", "lse":
 		info("docs: %s", toolDocsURL("e.lse"))
 		cmdLSE(args)
