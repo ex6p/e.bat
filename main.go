@@ -40,7 +40,7 @@ func shortCwd() string {
 	return wd
 }
 
-// promptString builds a fish-style prompt while keeping POSIX command execution.
+// promptString builds a compact fish-style prompt while keeping POSIX execution.
 func promptString() string {
 	sig := "❯❯❯"
 	sigCol := cGreen
@@ -48,11 +48,7 @@ func promptString() string {
 		sig = "#"
 		sigCol = cRed
 	}
-	host, _ := os.Hostname()
-	if host == "" {
-		host = "host"
-	}
-	loc := fmt.Sprintf("%s%s%s@%s%s%s %s%s%s", cGreen, userName(), cReset, cBlue, host, cReset, cCyan, shortCwd(), cReset)
+	loc := cCyan + shortCwd() + cReset
 	tag := ""
 	if curSession != "default" {
 		tag = cMagenta + "[" + curSession + "]" + cReset + " "
