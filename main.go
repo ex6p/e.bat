@@ -205,6 +205,7 @@ func main() {
 		lseFlg   bool
 		pspyFlg  bool
 		genDocs  bool
+		shellFlg string
 	)
 	flag.BoolVar(&showVer, "version", false, "print version")
 	flag.BoolVar(&showVer, "v", false, "print version (short)")
@@ -218,6 +219,7 @@ func main() {
 	flag.BoolVar(&lseFlg, "lse", false, "run Linux Smart Enumeration and exit")
 	flag.BoolVar(&pspyFlg, "pspy", false, "monitor processes and exit")
 	flag.BoolVar(&genDocs, "gen-docs", false, "generate docs/tools.json from the registry")
+	flag.StringVar(&shellFlg, "shell", "", "ssh wrapper: e.bat --shell user@host [ssh flags]")
 	flag.Parse()
 
 	loadConfig()
@@ -246,6 +248,8 @@ func main() {
 		if err := generateDocs("docs/tools.json"); err != nil {
 			errp("%v", err)
 		}
+	case shellFlg != "":
+		runSSH(shellFlg, flag.Args())
 	case runCmd != "":
 		initDefaults()
 		loadAliases()
