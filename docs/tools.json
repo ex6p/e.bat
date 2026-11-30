@@ -9,11 +9,13 @@
         "params": [
           {
             "name": "host",
-            "desc": "target host"
+            "desc": "target host",
+            "required": true
           },
           {
             "name": "port",
-            "desc": "target port"
+            "desc": "target port",
+            "required": true
           },
           {
             "name": "-l",
@@ -64,7 +66,8 @@
         "params": [
           {
             "name": "target",
-            "desc": "IP/CIDR/range"
+            "desc": "IP/CIDR/range",
+            "required": true
           },
           {
             "name": "-sV",
@@ -123,7 +126,8 @@
         "params": [
           {
             "name": "host",
-            "desc": "target"
+            "desc": "target",
+            "required": true
           },
           {
             "name": "-c",
@@ -154,11 +158,13 @@
         "params": [
           {
             "name": "-u",
-            "desc": "target URL"
+            "desc": "target URL",
+            "required": true
           },
           {
             "name": "-w",
-            "desc": "wordlist"
+            "desc": "wordlist",
+            "required": true
           },
           {
             "name": "FUZZ",
@@ -189,7 +195,8 @@
         "params": [
           {
             "name": "url",
-            "desc": "source"
+            "desc": "source",
+            "required": true
           },
           {
             "name": "-O",
@@ -336,6 +343,7 @@
         "name": "whatweb",
         "cmd": "whatweb",
         "desc": "Web technology detection",
+        "template": "whatweb {url}",
         "params": [
           {
             "name": "url",
@@ -363,6 +371,7 @@
         "name": "whois",
         "cmd": "whois",
         "desc": "WHOIS lookup",
+        "template": "whois {domain}",
         "params": [
           {
             "name": "domain",
@@ -375,6 +384,7 @@
         "name": "dig",
         "cmd": "dig",
         "desc": "DNS queries",
+        "template": "dig {domain}",
         "params": [
           {
             "name": "domain",
@@ -387,6 +397,7 @@
         "name": "amass",
         "cmd": "amass",
         "desc": "OWASP subdomain enumeration",
+        "template": "amass enum -d {domain}",
         "params": [
           {
             "name": "domain",
@@ -399,6 +410,7 @@
         "name": "subfinder",
         "cmd": "subfinder",
         "desc": "Passive subdomain finder",
+        "template": "subfinder -d {domain}",
         "params": [
           {
             "name": "domain",
@@ -411,6 +423,7 @@
         "name": "fierce",
         "cmd": "fierce",
         "desc": "DNS reconnaissance",
+        "template": "fierce -dns {domain}",
         "params": [
           {
             "name": "domain",
@@ -423,6 +436,7 @@
         "name": "dnsmap",
         "cmd": "dnsmap",
         "desc": "DNS brute force",
+        "template": "dnsmap {domain}",
         "params": [
           {
             "name": "domain",
@@ -435,6 +449,7 @@
         "name": "enum4linux",
         "cmd": "enum4linux",
         "desc": "SMB/NetBIOS enumeration",
+        "template": "enum4linux -a {target}",
         "params": [
           {
             "name": "target",
@@ -447,6 +462,7 @@
         "name": "snmpwalk",
         "cmd": "snmpwalk",
         "desc": "SNMP enumeration",
+        "template": "snmpwalk -v2c -c public {target}",
         "params": [
           {
             "name": "target",
@@ -638,6 +654,7 @@
         "name": "droopescan",
         "cmd": "droopescan",
         "desc": "Drupal scanner",
+        "template": "droopescan scan drupal -u {url}",
         "params": [
           {
             "name": "url",
@@ -678,6 +695,7 @@
         "name": "hydra",
         "cmd": "hydra",
         "desc": "Online login brute force",
+        "template": "hydra -l {user} -P {pass} {proto}://{target}",
         "params": [
           {
             "name": "user",
@@ -722,6 +740,7 @@
         "name": "cewl",
         "cmd": "cewl",
         "desc": "Custom wordlist from site",
+        "template": "cewl {url}",
         "params": [
           {
             "name": "url",
@@ -808,6 +827,7 @@
         "name": "bulk_extractor",
         "cmd": "bulk_extractor",
         "desc": "Bulk feature extraction",
+        "template": "bulk_extractor {file}",
         "params": [
           {
             "name": "file",
@@ -820,6 +840,7 @@
         "name": "hashdeep",
         "cmd": "hashdeep",
         "desc": "Recursive hashing",
+        "template": "hashdeep -r {dir}",
         "params": [
           {
             "name": "dir",
@@ -963,6 +984,7 @@
         "name": "one_gadget",
         "cmd": "one_gadget",
         "desc": "Find execve gadgets",
+        "template": "one_gadget {bin}",
         "params": [
           {
             "name": "bin",
@@ -1027,6 +1049,7 @@
         "name": "arpspoof",
         "cmd": "arpspoof",
         "desc": "ARP spoofing",
+        "template": "arpspoof -i {iface} {target}",
         "params": [
           {
             "name": "iface",
@@ -1045,6 +1068,7 @@
         "name": "ettercap",
         "cmd": "ettercap",
         "desc": "MITM suite",
+        "template": "ettercap -T -q -i {iface}",
         "params": [
           {
             "name": "iface",
@@ -1068,6 +1092,7 @@
         "name": "ldapsearch",
         "cmd": "ldapsearch",
         "desc": "LDAP queries",
+        "template": "ldapsearch -x -H {target} -b {base}",
         "params": [
           {
             "name": "target",
@@ -1087,6 +1112,7 @@
         "name": "rpcclient",
         "cmd": "rpcclient",
         "desc": "MSRPC client",
+        "template": "rpcclient -U \"\" {target}",
         "params": [
           {
             "name": "target",
@@ -1099,6 +1125,7 @@
         "name": "smbclient",
         "cmd": "smbclient",
         "desc": "SMB client",
+        "template": "smbclient -L {target}",
         "params": [
           {
             "name": "target",
@@ -1111,6 +1138,7 @@
         "name": "kerbrute",
         "cmd": "kerbrute",
         "desc": "Kerberos user enum",
+        "template": "kerbrute userenum -d {domain} --dc {dc} {users}",
         "params": [
           {
             "name": "domain",
@@ -1135,6 +1163,7 @@
         "name": "secretsdump",
         "cmd": "secretsdump.py",
         "desc": "Dump SAM/LSASS secrets",
+        "template": "secretsdump.py {target}",
         "params": [
           {
             "name": "target",
@@ -1147,6 +1176,7 @@
         "name": "bloodhound",
         "cmd": "bloodhound-python",
         "desc": "BloodHound collector",
+        "template": "bloodhound-python -u {user} -p {pass} -d {domain} -ns {dc}",
         "params": [
           {
             "name": "user",
@@ -1183,6 +1213,7 @@
         "name": "aircrack-ng",
         "cmd": "aircrack-ng",
         "desc": "WEP/WPA cracking",
+        "template": "aircrack-ng {cap}",
         "params": [
           {
             "name": "cap",
@@ -1195,6 +1226,7 @@
         "name": "airodump-ng",
         "cmd": "airodump-ng",
         "desc": "Wireless capture",
+        "template": "airodump-ng {iface}",
         "params": [
           {
             "name": "iface",
@@ -1207,6 +1239,7 @@
         "name": "reaver",
         "cmd": "reaver",
         "desc": "WPS brute force",
+        "template": "reaver -i {iface} -b {bssid}",
         "params": [
           {
             "name": "iface",
@@ -1256,6 +1289,7 @@
         "name": "s3scanner",
         "cmd": "s3scanner",
         "desc": "S3 bucket scanner",
+        "template": "s3scanner scan {bucket}",
         "params": [
           {
             "name": "bucket",
@@ -1268,6 +1302,7 @@
         "name": "cloud_enum",
         "cmd": "cloud_enum",
         "desc": "Cloud asset enumeration",
+        "template": "cloud_enum -k {keyword}",
         "params": [
           {
             "name": "keyword",
@@ -1291,6 +1326,7 @@
         "name": "sshuttle",
         "cmd": "sshuttle",
         "desc": "SSH VPN",
+        "template": "sshuttle -r {host} {cidr}",
         "params": [
           {
             "name": "host",
@@ -1324,6 +1360,7 @@
         "name": "sherlock",
         "cmd": "sherlock",
         "desc": "Username OSINT",
+        "template": "sherlock {user}",
         "params": [
           {
             "name": "user",
@@ -1336,6 +1373,7 @@
         "name": "maigret",
         "cmd": "maigret",
         "desc": "Username OSINT (deep)",
+        "template": "maigret {user}",
         "params": [
           {
             "name": "user",
@@ -1348,6 +1386,7 @@
         "name": "shodan",
         "cmd": "shodan",
         "desc": "Shodan CLI",
+        "template": "shodan host {ip}",
         "params": [
           {
             "name": "ip",
@@ -1370,6 +1409,7 @@
         "name": "apktool",
         "cmd": "apktool",
         "desc": "APK reverse engineering",
+        "template": "apktool d {apk}",
         "params": [
           {
             "name": "apk",
@@ -1383,6 +1423,7 @@
         "name": "jadx",
         "cmd": "jadx",
         "desc": "APK decompiler",
+        "template": "jadx {apk}",
         "params": [
           {
             "name": "apk",
@@ -1395,6 +1436,7 @@
         "name": "frida",
         "cmd": "frida",
         "desc": "Dynamic instrumentation",
+        "template": "frida -U {app}",
         "params": [
           {
             "name": "app",
@@ -1408,6 +1450,7 @@
         "name": "objection",
         "cmd": "objection",
         "desc": "Runtime mobile explore",
+        "template": "objection -g {app} explore",
         "params": [
           {
             "name": "app",
