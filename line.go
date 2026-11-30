@@ -114,25 +114,60 @@ func highlight(runes []rune) string {
 
 func completionCandidates(prefix string) []string {
 	set := map[string]bool{}
-	for _, c := range completionNames() {
-		if strings.HasPrefix(c, prefix) {
-			set[c] = true
+	add := func(v string) {
+		if v != "" {
+			set[v] = true
 		}
 	}
-	// file paths
-	if entries, err := os.ReadDir("."); err == nil {
-		for _, e := range entries {
-			name := e.Name()
-			if strings.HasPrefix(name, prefix) {
-				set[name] = true
+
+	// path-aware completion
+	if strings.Contains(prefix, "/") {
+		i := strings.LastIndexByte(prefix, '/')
+		dir := prefix[:i+1]
+		base := prefix[i+1:]
+		if entries, err := os.ReadDir(dir); err == nil {
+			for _, e := range entries {
+				name := e.Name()
+				if strings.HasPrefix(name, base) {
+					if e.IsDir() {
+						add(dir + name + "/")
+					} else {
+						add(dir + name)
+					}
+				}
+			}
+		}
+	} else {
+		for _, c := range completionNames() {
+			if strings.HasPrefix(c, prefix) {
+				add(c)
+			}
+		}
+		if entries, err := os.ReadDir("."); err == nil {
+			for _, e := range entries {
+				name := e.Name()
+				if strings.HasPrefix(name, prefix) {
+					if e.IsDir() {
+						add(name + "/")
+					} else {
+						add(name)
+					}
+				}
 			}
 		}
 	}
+
 	out := make([]string, 0, len(set))
 	for c := range set {
 		out = append(out, c)
 	}
-	sort.Strings(out)
+	sort.Slice(out, func(i, j int) bool {
+		di, dj := strings.HasSuffix(out[i], "/"), strings.HasSuffix(out[j], "/")
+		if di != dj {
+			return di
+		}
+		return out[i] < out[j]
+	})
 	return out
 }
 
@@ -186,7 +221,11 @@ func pathSuggestion(prefix string) string {
 		return ""
 	}
 	if len(matches) == 1 {
-		return matches[0][len(base):]
+		m := matches[0]
+		if st, err := os.Stat(dir + m); err == nil && st.IsDir() {
+			m += "/"
+		}
+		return m[len(base):]
 	}
 	cp := matches[0]
 	for _, m := range matches[1:] {
@@ -255,25 +294,76 @@ func readLine(promptStr string) (string, error) {
 	pos := 0
 	histIdx := len(history)
 	var saved string
+	menuOpen := false
+	menuItems := []string{}
+	menuIdx := 0
+	menuHead := ""
 
 	pv := visibleLen(promptStr)
 
 	render := func() {
 		var out strings.Builder
-		out.WriteString("\r\033[K")
+		out.WriteString("\r\033[J")
 		out.WriteString(promptStr)
 		out.WriteString(highlight(buf))
-		if pos == len(buf) {
+		if pos == len(buf) && !menuOpen {
 			if sug := ghostSuggestion(string(buf)); sug != "" {
 				out.WriteString(cDim + sug + cReset)
 			}
+		}
+		if menuOpen && len(menuItems) > 0 {
+			for i, it := range menuItems {
+				out.WriteString("\r\n")
+				if i == menuIdx {
+					out.WriteString(cCyan + cBold + "› " + it + cReset)
+				} else {
+					out.WriteString(cDim + "  " + it + cReset)
+				}
+			}
+			fmt.Fprintf(&out, "\033[%dA", len(menuItems))
 		}
 		col := pv + pos + 1
 		fmt.Fprintf(&out, "\033[%dG", col)
 		fmt.Print(out.String())
 	}
 
+	startMenu := func() {
+		cur := string(buf)
+		lt := strings.LastIndexByte(cur, ' ')
+		prefix := cur
+		head := ""
+		if lt >= 0 {
+			head = cur[:lt+1]
+			prefix = cur[lt+1:]
+		}
+		cands := completionCandidates(prefix)
+		if len(cands) == 1 {
+			buf = []rune(head + cands[0])
+			pos = len(buf)
+			menuOpen = false
+			render()
+			return
+		}
+		if len(cands) > 1 {
+			menuOpen = true
+			menuItems = cands
+			menuIdx = 0
+			menuHead = head
+			render()
+		}
+	}
+	acceptMenu := func() {
+		if menuIdx < 0 || menuIdx >= len(menuItems) {
+			return
+		}
+		buf = []rune(menuHead + menuItems[menuIdx])
+		pos = len(buf)
+		menuOpen = false
+		render()
+	}
+
 	insert := func(r rune) {
+		menuOpen = false
 		buf = append(buf, 0)
 		copy(buf[pos+1:], buf[pos:])
 		buf[pos] = r
@@ -289,7 +379,11 @@ func readLine(promptStr string) (string, error) {
 		}
 		switch b {
 		case '\r', '\n':
-			fmt.Print("\r\033[K" + promptStr + string(buf) + "\r\n")
+			if menuOpen {
+				acceptMenu()
+				break
+			}
+			fmt.Print("\r\033[J" + promptStr + string(buf) + "\r\n")
 			return string(buf), nil
 		case 0x03: // Ctrl+C
 			fmt.Print("\r\033[K" + promptStr + "\r\n")
@@ -304,46 +398,46 @@ func readLine(promptStr string) (string, error) {
 				render()
 			}
 		case 0x7f, 0x08: // Backspace
+			menuOpen = false
 			if pos > 0 {
 				buf = append(buf[:pos-1], buf[pos:]...)
 				pos--
 				render()
 			}
 		case 0x01: // Ctrl+A
+			menuOpen = false
 			pos = 0
 			render()
 		case 0x05: // Ctrl+E
+			menuOpen = false
 			pos = len(buf)
 			render()
 		case 0x15: // Ctrl+U
+			menuOpen = false
 			buf = buf[pos:]
 			pos = 0
 			render()
 		case 0x0b: // Ctrl+K
+			menuOpen = false
 			buf = buf[:pos]
 			render()
-		case '\t': // completion
-			cur := string(buf)
-			lt := strings.LastIndexByte(cur, ' ')
-			prefix := cur
-			head := ""
-			if lt >= 0 {
-				head = cur[:lt+1]
-				prefix = cur[lt+1:]
-			}
-			cands := completionCandidates(prefix)
-			if len(cands) == 1 {
-				buf = []rune(head + cands[0])
-				pos = len(buf)
+		case '\t': // completion / menu
+			if menuOpen {
+				menuIdx = (menuIdx + 1) % len(menuItems)
 				render()
-			} else if len(cands) > 1 {
-				fmt.Print("\r\033[K" + promptStr + string(buf) + "\r\n")
-				fmt.Print(cDim + "  " + strings.Join(cands, "  ") + cReset + "\r\n")
-				render()
+			} else {
+				startMenu()
 			}
 		case 0x1b: // escape sequence
 			b2, e2 := readByte()
 			if e2 != nil {
+				break
+			}
+			if b2 != '[' && b2 != 'O' {
+				if menuOpen {
+					menuOpen = false
+					render()
+				}
 				break
 			}
 			if b2 == '[' || b2 == 'O' {
@@ -352,7 +446,17 @@ func readLine(promptStr string) (string, error) {
 					break
 				}
 				switch b3 {
+				case 'Z': // shift-tab
+					if menuOpen {
+						menuIdx = (menuIdx - 1 + len(menuItems)) % len(menuItems)
+						render()
+					}
 				case 'A': // up
+					if menuOpen {
+						menuIdx = (menuIdx - 1 + len(menuItems)) % len(menuItems)
+						render()
+						break
+					}
 					if histIdx > 0 {
 						if histIdx == len(history) {
 							saved = string(buf)
@@ -363,6 +467,11 @@ func readLine(promptStr string) (string, error) {
 						render()
 					}
 				case 'B': // down
+					if menuOpen {
+						menuIdx = (menuIdx + 1) % len(menuItems)
+						render()
+						break
+					}
 					if histIdx < len(history) {
 						histIdx++
 						if histIdx == len(history) {
@@ -373,7 +482,11 @@ func readLine(promptStr string) (string, error) {
 						pos = len(buf)
 						render()
 					}
-				case 'C': // right: accept ghost suggestion at end, else move
+				case 'C': // right: accept menu/ghost, else move
+					if menuOpen {
+						acceptMenu()
+						break
+					}
 					if pos < len(buf) {
 						pos++
 						render()
