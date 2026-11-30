@@ -315,41 +315,40 @@ func readLine(promptStr string) (string, error) {
 		}
 		if menuOpen && len(menuItems) > 0 {
 			n := len(menuItems)
-			maxW := 0
-			for _, it := range menuItems {
-				if w := visibleLen(it); w > maxW {
-					maxW = w
-				}
-			}
-			cell := maxW + 3
-			if cell < 8 {
-				cell = 8
-			}
+			const cell = 30
 			cols := menuW / cell
 			if cols < 1 {
 				cols = 1
 			}
+			if cols > 3 {
+				cols = 3
+			}
 			rows := (n + cols - 1) / cols
-			maxRows := 6
-			if rows > maxRows {
-				rows = maxRows
+			if rows > 6 {
+				rows = 6
 				cols = (n + rows - 1) / rows
+				if cols > 3 {
+					cols = 3
+				}
 			}
 			menuCols = cols
 			for r := 0; r < rows; r++ {
-				out.WriteString("\r\n")
+				out.WriteString("\r\n\033[K")
 				for c := 0; c < cols; c++ {
 					i := r*cols + c
 					if i >= n {
 						break
 					}
 					it := menuItems[i]
-					if i == menuIdx {
-						out.WriteString(cCyan + cBold + "›" + it + cReset)
-					} else {
-						out.WriteString(cDim + " " + it + cReset)
+					if visibleLen(it) > cell-3 {
+						it = it[:cell-3]
 					}
-					pad := cell - visibleLen(it) - 1
+					if i == menuIdx {
+						out.WriteString(cCyan + cBold + "❯ " + it + cReset)
+					} else {
+						out.WriteString(cDim + "  " + it + cReset)
+					}
+					pad := cell - visibleLen(it) - 2
 					for k := 0; k < pad; k++ {
 						out.WriteString(" ")
 					}
