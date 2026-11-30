@@ -762,26 +762,35 @@ func dispatch(line string) (handled bool, exit bool) {
 	case "nmap":
 		cmdNmap(args)
 	case "e.map", "emap":
+		info("docs: %s", toolDocsURL("e.map"))
 		cmdEMap(args)
 	case "e.ping", "eping":
+		info("docs: %s", toolDocsURL("e.ping"))
 		cmdEPing(args)
 	case "e.gofuzzy", "gofuzzy":
+		info("docs: %s", toolDocsURL("e.gofuzzy"))
 		cmdEGofuzzy(args)
 	case "e.wget", "wget":
+		info("docs: %s", toolDocsURL("e.wget"))
 		cmdEWget(args)
 	case "decomp":
 		cmdDecomp(args)
 	case "bash", "sh", "shell":
 		cmdBash(args)
 	case "e.cat", "ecat":
+		info("docs: %s", toolDocsURL("e.cat"))
 		cmdEcat(args)
 	case "e.ford", "eford":
+		info("docs: %s", toolDocsURL("e.ford"))
 		cmdEFord(args)
 	case "e.lse", "lse":
+		info("docs: %s", toolDocsURL("e.lse"))
 		cmdLSE(args)
 	case "e.pspy", "pspy":
+		info("docs: %s", toolDocsURL("e.pspy"))
 		cmdPspy(args)
 	case "catch":
+		info("docs: %s", toolDocsURL("e.cat"))
 		cmdCatch(args)
 	case "shells":
 		cmdShells(args)

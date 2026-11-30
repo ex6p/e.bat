@@ -1,5 +1,302 @@
 [
   {
+    "category": "Native tools (e.*)",
+    "tools": [
+      {
+        "name": "e.cat",
+        "cmd": "e.cat",
+        "desc": "netcat/ncat alternative with real PTY",
+        "params": [
+          {
+            "name": "host",
+            "desc": "target host"
+          },
+          {
+            "name": "port",
+            "desc": "target port"
+          },
+          {
+            "name": "-l",
+            "desc": "listen"
+          },
+          {
+            "name": "-p",
+            "desc": "listen port"
+          },
+          {
+            "name": "-u",
+            "desc": "UDP"
+          },
+          {
+            "name": "-U",
+            "desc": "unix socket"
+          },
+          {
+            "name": "-z",
+            "desc": "zero-I/O port scan"
+          },
+          {
+            "name": "-e",
+            "desc": "exec command"
+          },
+          {
+            "name": "-c",
+            "desc": "shell command"
+          },
+          {
+            "name": "-L",
+            "desc": "port forward"
+          },
+          {
+            "name": "--broker",
+            "desc": "chat relay"
+          },
+          {
+            "name": "--tty",
+            "desc": "stabilize incoming shell"
+          }
+        ]
+      },
+      {
+        "name": "e.map",
+        "cmd": "e.map",
+        "desc": "nmap-like scanner",
+        "params": [
+          {
+            "name": "target",
+            "desc": "IP/CIDR/range"
+          },
+          {
+            "name": "-sV",
+            "desc": "service/version probes"
+          },
+          {
+            "name": "-sL",
+            "desc": "list targets"
+          },
+          {
+            "name": "-sn",
+            "desc": "host discovery only"
+          },
+          {
+            "name": "--top-ports",
+            "desc": "top N ports"
+          },
+          {
+            "name": "-oA",
+            "desc": "output all formats"
+          },
+          {
+            "name": "-oX",
+            "desc": "XML output"
+          },
+          {
+            "name": "-oG",
+            "desc": "grepable output"
+          },
+          {
+            "name": "-T0..5",
+            "desc": "timing template"
+          },
+          {
+            "name": "-iL",
+            "desc": "input list"
+          },
+          {
+            "name": "--exclude-ports",
+            "desc": "exclude ports"
+          },
+          {
+            "name": "--reason",
+            "desc": "show reason"
+          },
+          {
+            "name": "-q",
+            "desc": "quiet"
+          }
+        ]
+      },
+      {
+        "name": "e.ping",
+        "cmd": "e.ping",
+        "desc": "raw ICMP ping with TCP fallback",
+        "params": [
+          {
+            "name": "host",
+            "desc": "target"
+          },
+          {
+            "name": "-c",
+            "desc": "count"
+          },
+          {
+            "name": "-i",
+            "desc": "interval"
+          },
+          {
+            "name": "-W",
+            "desc": "timeout"
+          },
+          {
+            "name": "-4",
+            "desc": "IPv4"
+          },
+          {
+            "name": "-6",
+            "desc": "IPv6"
+          }
+        ]
+      },
+      {
+        "name": "e.gofuzzy",
+        "cmd": "e.gofuzzy",
+        "desc": "fuzzer with FUZZ anywhere",
+        "params": [
+          {
+            "name": "-u",
+            "desc": "target URL"
+          },
+          {
+            "name": "-w",
+            "desc": "wordlist"
+          },
+          {
+            "name": "FUZZ",
+            "desc": "placeholder in URL"
+          },
+          {
+            "name": "-request",
+            "desc": "raw HTTP request"
+          },
+          {
+            "name": "-ac",
+            "desc": "auto-calibrate"
+          },
+          {
+            "name": "-mc",
+            "desc": "match codes"
+          },
+          {
+            "name": "-fc",
+            "desc": "filter codes"
+          }
+        ]
+      },
+      {
+        "name": "e.wget",
+        "cmd": "e.wget",
+        "desc": "wget-like downloader",
+        "params": [
+          {
+            "name": "url",
+            "desc": "source"
+          },
+          {
+            "name": "-O",
+            "desc": "output file"
+          },
+          {
+            "name": "-P",
+            "desc": "output dir"
+          },
+          {
+            "name": "-i",
+            "desc": "input list"
+          },
+          {
+            "name": "-c",
+            "desc": "continue"
+          },
+          {
+            "name": "-q",
+            "desc": "quiet"
+          },
+          {
+            "name": "-U",
+            "desc": "user agent"
+          },
+          {
+            "name": "-T",
+            "desc": "timeout"
+          },
+          {
+            "name": "-t",
+            "desc": "retries"
+          },
+          {
+            "name": "--spider",
+            "desc": "check only"
+          },
+          {
+            "name": "-r",
+            "desc": "recursive"
+          },
+          {
+            "name": "-l",
+            "desc": "depth"
+          }
+        ]
+      },
+      {
+        "name": "e.ford",
+        "cmd": "e.ford",
+        "desc": "TCP/UDP forwarder and SOCKS5",
+        "params": [
+          {
+            "name": "-L",
+            "desc": "TCP/UDP forward"
+          },
+          {
+            "name": "-D",
+            "desc": "SOCKS5 proxy"
+          }
+        ]
+      },
+      {
+        "name": "e.lse",
+        "cmd": "e.lse",
+        "desc": "Linux Smart Enumeration",
+        "params": [
+          {
+            "name": "-l",
+            "desc": "level 0|1|2"
+          },
+          {
+            "name": "-s",
+            "desc": "sections"
+          },
+          {
+            "name": "-e",
+            "desc": "extra sections"
+          },
+          {
+            "name": "password",
+            "desc": "sudo password prompt (TTY)"
+          }
+        ]
+      },
+      {
+        "name": "e.pspy",
+        "cmd": "e.pspy",
+        "desc": "live process snooper",
+        "params": [
+          {
+            "name": "-c",
+            "desc": "count"
+          },
+          {
+            "name": "-i",
+            "desc": "interval ms (default 1)"
+          },
+          {
+            "name": "Ctrl+C",
+            "desc": "stop"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "category": "Information Gathering",
     "tools": [
       {
