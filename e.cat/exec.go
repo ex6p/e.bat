@@ -12,9 +12,17 @@ func ttyBootstrap() string {
 		"script -qc /bin/bash /dev/null 2>/dev/null || /bin/bash\n"
 }
 
-func runExec(conn net.Conn, eCmd, cCmd string) {
+func runExec(conn net.Conn, eCmd, cCmd string, ptyFlg bool) {
 	var cmd *exec.Cmd
-	if cCmd != "" {
+	if ptyFlg {
+		shell := "/bin/sh"
+		if cCmd != "" {
+			shell = "/bin/sh -c " + cCmd
+		} else if eCmd != "" {
+			shell = eCmd
+		}
+		cmd = exec.Command("script", "-qc", shell, "/dev/null")
+	} else if cCmd != "" {
 		cmd = exec.Command("/bin/sh", "-c", cCmd)
 	} else {
 		parts := parseCmd(eCmd)

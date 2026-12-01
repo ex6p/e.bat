@@ -34,7 +34,7 @@ func usage() {
 flags:
   -l -p <port> -u -U -z -w <sec> -v -n -k -s <src>
   -4 -6 -N -q -i <file> -o <file> -e <cmd> -c <cmd> -L <host:port>
-  --broker --chat --tty --json --open-only --min-rate N --max-rate N
+  --broker --chat --tty --pty --json --open-only --min-rate N --max-rate N
   --help --version
 clusters: -lvnp4444, -zv host 80 (flags before/after positionals)`)
 }
@@ -67,6 +67,7 @@ func main() {
 	broker := fs.Bool("broker", false, "chat relay server")
 	chat := fs.Bool("chat", false, "alias for --broker")
 	tty := fs.Bool("tty", false, "stabilize incoming shell")
+	ptyFlg := fs.Bool("pty", false, "allocate a PTY on the listener side")
 	jsonOut := fs.Bool("json", false, "JSON output for -z")
 	openOnly := fs.Bool("open-only", false, "only print open ports")
 	minRate := fs.Int("min-rate", 0, "minimum scan rate (ports/sec)")
@@ -135,7 +136,7 @@ func main() {
 	case *fwd != "":
 		startForward(port, *fwd, *v)
 	case *l:
-		startListener(host, port, network, *v, *eCmd, *cCmd, *tty, brokerOn, *iFile, *oFile, *src, *quit)
+		startListener(host, port, network, *v, *eCmd, *cCmd, *tty, *ptyFlg, brokerOn, *iFile, *oFile, *src, *quit)
 	default:
 		if host == "" || (port == 0 && network != "unix") {
 			warn("usage: e.cat [-lvnpuzw] <host> <port> | e.cat -l [-p port] | e.cat --help")

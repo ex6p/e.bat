@@ -25,6 +25,7 @@ e.cat -c 'id; uname -a' -lvnp 4444  # shell command on connect
 e.cat -L 8080:127.0.0.1:80 -l -p 8080
 e.cat --broker -lvnp 4444           # chat relay
 e.cat --tty -lvnp 4444              # stabilize incoming shell
+e.cat --pty -lvnp 4444              # allocate PTY on the listener side
 ```
 
 Short clusters work: `-lvnp4444`, `-zv host 80`.
@@ -38,6 +39,7 @@ Short clusters work: `-lvnp4444`, `-zv host 80`.
 - open-only scan (`--open-only`)
 - 32 KiB buffered copy
 - proper exit codes
+- `--pty` PTY bridge on the listener side
 - `--help`, `--version`
 
 ## Install
