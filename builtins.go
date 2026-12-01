@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"sort"
-	"strconv"
 	"strings"
 )
 
@@ -15,15 +14,6 @@ func allDigits(s string) bool {
 		}
 	}
 	return len(s) > 0
-}
-
-func isShellRef(s string) bool {
-	return strings.HasPrefix(s, "sh") && len(s) > 2 && allDigits(s[2:])
-}
-
-func shellRefID(s string) int {
-	id, _ := strconv.Atoi(strings.TrimPrefix(s, "sh"))
-	return id
 }
 
 const helpTextEN = `Core:
@@ -83,7 +73,6 @@ CTF utilities:
 Offensive helpers:
   revshell <lhost> <lport> [type]   print reverse shell payloads
   listen <port>                     start an nc listener
-  e.cat ...                         native netcat/ncat alternative (stdlib only)
     e.cat <host> <port>             TCP client
     e.cat -l [-p port]              multi-accept listener (keeps port open)
     e.cat -u ...                    UDP mode
@@ -96,7 +85,6 @@ Offensive helpers:
     e.cat --help                    full flag reference
     flags: -l -p -u -U -z -w <s> -v -n -k -s <src> -4 -6 -N -q -i <f> -o <f>
     clusters: -lvnp4444, -zv host 80 (flags before/after positionals)
-  catch <port>                      shorthand for e.cat -l -p <port>
   e.ford -L [bind:]p:host:port      TCP/UDP port forward
   e.ford -D [bind:]port             SOCKS5 proxy
   e.lse [-l 0|1|2] [-s sec]         Linux Smart Enumeration
@@ -216,7 +204,6 @@ CTF:
 Атака:
   revshell <lhost> <lport> [тип]   reverse shell
   listen <порт>                    nc-листенер
-  e.cat ...                        нативный аналог netcat/ncat (только stdlib)
     e.cat <host> <port>            TCP-клиент
     e.cat -l [-p порт]             мульти-листенер (порт не закрывается)
     e.cat -u ...                   UDP
@@ -229,7 +216,6 @@ CTF:
     e.cat --help                   полный список флагов
     флаги: -l -p -u -U -z -w <с> -v -n -k -s <src> -4 -6 -N -q -i <ф> -o <ф>
     склейки: -lvnp4444, -zv host 80 (флаги до/после позиционных)
-  catch <порт>                     сокращение для e.cat -l -p <порт>
   e.ford -L [bind:]p:host:port     TCP/UDP проброс порта
   e.ford -D [bind:]порт            SOCKS5-прокси
   e.lse [-l 0|1|2] [-s sec]        Linux Smart Enumeration
@@ -648,12 +634,6 @@ func dispatch(line string) (handled bool, exit bool) {
 		switchSession(cmd)
 		return true, false
 	}
-	if strings.HasPrefix(cmd, "sh") && len(cmd) > 2 && allDigits(cmd[2:]) {
-		if id, err := strconv.Atoi(cmd[2:]); err == nil {
-			cmdShellAttach(id)
-			return true, false
-		}
-	}
 	switch cmd {
 	case "help", "?":
 		cmdHelp()
@@ -777,9 +757,6 @@ func dispatch(line string) (handled bool, exit bool) {
 		cmdDecomp(args)
 	case "bash", "sh", "shell":
 		cmdBash(args)
-	case "e.cat", "ecat":
-		info("docs: %s", toolDocsURL("e.cat"))
-		cmdEcat(args)
 	case "e.ford", "eford":
 		info("docs: %s", toolDocsURL("e.ford"))
 		cmdEFord(args)
@@ -789,37 +766,16 @@ func dispatch(line string) (handled bool, exit bool) {
 	case "e.pspy", "pspy":
 		info("docs: %s", toolDocsURL("e.pspy"))
 		cmdPspy(args)
-	case "catch":
-		info("docs: %s", toolDocsURL("e.cat"))
-		cmdCatch(args)
-	case "shells":
-		cmdShells(args)
-	case "send":
-		cmdShellSend(args)
-	case "push":
-		cmdPush(args)
 	case "jobs":
 		cmdJobs(args)
 	case "out":
-		if len(args) >= 1 && isShellRef(args[0]) {
-			cmdShellOut(args)
-		} else {
-			cmdOut(args)
-		}
+		cmdOut(args)
 	case "bg":
 		cmdBg(args)
 	case "fg":
-		if len(args) >= 1 && isShellRef(args[0]) {
-			cmdShellAttach(shellRefID(args[0]))
-		} else {
-			cmdFg(args)
-		}
+		cmdFg(args)
 	case "kill":
-		if len(args) >= 1 && isShellRef(args[0]) {
-			cmdShellKill(args)
-		} else {
-			cmdKill(args)
-		}
+		cmdKill(args)
 	case "set":
 		cmdSet(args)
 	case "show":
