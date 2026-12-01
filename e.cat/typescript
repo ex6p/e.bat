@@ -1,0 +1,6 @@
+Script started on 2026-12-01 12:37:02+00:00 [<not executed on terminal>]
+[?u[>0q]11;?\[?1049hP+q696e646e\P+q71756572792d6f732d6e616d65\[?1049l[0cwarning: fish could not read response to Primary Device Attribute query after waiting for 10 seconds. This is often due to a missing feature in your terminal. See 'help terminal-compatibility' or 'man fish-terminal-compatibility'. This fish process will no longer wait for outstanding queries, which disables some optional features.
+]7;file://archlinux/home/b1tfilder/project/e.cat]0;~/p/e.cat\[m]11;?\[6n[0c[?2004h[?2031h[>4;1m=[K]133;A;click_events=1\[J
+[K…[34m[1;44;30m[0m[46;34m[1;30m[0m[45;36m[1;30m[0m[42;35m[1;30m  v1.27.4-X:nodwarf5 [0m[32m [90m─ [1;100;34m   [32m  0.96 [36m  192.168.0.106 [33m  172.19.0.1 [37m   [0m[90m[0m
+[1;36m╰─[32m❯[36m❯[34m❯[0m ]133;B\[K[6C[?2004l[?2031l[>4;0m>[?2004h[?2031h[>4;1m=
+Script done on 2026-12-01 12:39:04+00:00 [COMMAND_EXIT_CODE="0"]

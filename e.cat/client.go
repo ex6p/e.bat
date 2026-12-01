@@ -35,7 +35,7 @@ func runClient(network, host string, port int, timeout time.Duration, verbose bo
 	logLine("$ e.cat %s %d", host, port)
 
 	if eCmd != "" || cCmd != "" {
-		runExec(conn, eCmd, cCmd, false)
+		runExec(conn, eCmd, cCmd, false, "")
 		return
 	}
 	if iFile != "" {

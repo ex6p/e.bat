@@ -16,6 +16,7 @@ make
 ```sh
 e.cat <host> <port>                 # TCP client
 e.cat -lvnp 4444                    # listener + default PTY (like ssh)
+e.cat -lvnp 4444 --shell /bin/fish   # choose shell explicitly
 e.cat -u -lvnp 5353                 # UDP listener
 e.cat -U /tmp/sock -l               # unix socket listener
 e.cat -z 10.0.0.1 1-1000            # zero-I/O port scan

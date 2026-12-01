@@ -34,7 +34,8 @@ func usage() {
 flags:
   -l -p <port> -u -U -z -w <sec> -v -n -k -s <src>
   -4 -6 -N -q -i <file> -o <file> -e <cmd> -c <cmd> -L <host:port>
-  --broker --chat --tty --pty --no-pty --json --open-only --min-rate N --max-rate N
+  --broker --chat --tty --pty --no-pty --shell PATH
+  --json --open-only --min-rate N --max-rate N
   --help --version
 clusters: -lvnp4444, -zv host 80 (flags before/after positionals)`)
 }
@@ -69,6 +70,7 @@ func main() {
 	tty := fs.Bool("tty", false, "stabilize incoming shell")
 	ptyFlg := fs.Bool("pty", true, "allocate a PTY on the listener side (default)")
 	noPty := fs.Bool("no-pty", false, "disable the default PTY")
+	shellPath := fs.String("shell", "", "shell to spawn in the PTY (default: auto)")
 	jsonOut := fs.Bool("json", false, "JSON output for -z")
 	openOnly := fs.Bool("open-only", false, "only print open ports")
 	minRate := fs.Int("min-rate", 0, "minimum scan rate (ports/sec)")
@@ -138,10 +140,10 @@ func main() {
 		startForward(port, *fwd, *v)
 	case *l:
 		ptyOn := *ptyFlg && !*noPty
-		startListener(host, port, network, *v, *eCmd, *cCmd, *tty, ptyOn, brokerOn, *iFile, *oFile, *src, *quit)
+		startListener(host, port, network, *v, *eCmd, *cCmd, *tty, ptyOn, *shellPath, brokerOn, *iFile, *oFile, *src, *quit)
 	default:
 		if host == "" || (port == 0 && network != "unix") {
-			warn("usage: e.cat [-lvnpuzw] <host> <port> | e.cat -l [-p port] | e.cat --help")
+			warn("usage: e.cat [-lvnpuzw] <host> <port> | e.cat -l [-p port> | e.cat --help")
 			setExit(2)
 			return
 		}
