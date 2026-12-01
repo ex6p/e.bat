@@ -54,6 +54,26 @@ uid=33(www-data) gid=33(www-data) groups=33(www-data)
 
 ---
 
+## Screenshots
+
+### Port scan
+
+<img src="screenshots/scan.png" width="100%" alt="e.map port scan">
+
+### PTY shell
+
+<img src="screenshots/shell.png" width="100%" alt="e.cat PTY shell">
+
+### Fuzzing
+
+<img src="screenshots/fuzz.png" width="100%" alt="e.gofuzzy output">
+
+### Local enumeration
+
+<img src="screenshots/lse.png" width="100%" alt="e.lse output">
+
+---
+
 ## At a glance
 
 <table>
