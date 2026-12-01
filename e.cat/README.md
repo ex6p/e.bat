@@ -15,7 +15,7 @@ make
 
 ```sh
 e.cat <host> <port>                 # TCP client
-e.cat -lvnp 4444                    # listener, port stays open
+e.cat -lvnp 4444                    # listener + default PTY (like ssh)
 e.cat -u -lvnp 5353                 # UDP listener
 e.cat -U /tmp/sock -l               # unix socket listener
 e.cat -z 10.0.0.1 1-1000            # zero-I/O port scan
@@ -25,7 +25,7 @@ e.cat -c 'id; uname -a' -lvnp 4444  # shell command on connect
 e.cat -L 8080:127.0.0.1:80 -l -p 8080
 e.cat --broker -lvnp 4444           # chat relay
 e.cat --tty -lvnp 4444              # stabilize incoming shell
-e.cat --pty -lvnp 4444              # allocate PTY on the listener side
+e.cat -lvnp 4444                    # PTY is default; --no-pty disables it
 ```
 
 Short clusters work: `-lvnp4444`, `-zv host 80`.
